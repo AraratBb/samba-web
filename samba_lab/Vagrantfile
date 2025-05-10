@@ -1,23 +1,38 @@
 # -*- mode: ruby -*-
-Vagrant.configure("2") do |config|
-  config.vm.box = "bento/ubuntu-24.04"
+# vi: set ft=ruby :
 
-  # 1) отключаем стандартный /vagrant
-  config.vm.synced_folder ".", "/vagrant", disabled: true
+Vagrant.configure('2') do |config|
+  # Bento boxes ship images for VirtualBox *and* VMware, so the name can stay.
+  config.vm.box = 'bento/ubuntu-24.04'
+  config.vm.box_version = '202502.21.0'
 
-  # 2) монтируем ТОЛЬКО папку config/ (ro = read-only)
-  config.vm.synced_folder "config", "/opt/config",
-                          type: "virtualbox",
-                          mount_options: ["ro"]
+  # --- shared folders --------------------------------------------------------
+  # 1) turn off the implicit /vagrant share
+  config.vm.synced_folder '.', '/vagrant', disabled: true
 
+  # 2) expose only ./config to the guest, read-only
+  #    • do NOT pass `type: 'virtualbox'` – VMware has its own mechanism
+  #    • the `ro` flag is honoured on recent Fusion/Workstation releases
+  config.vm.synced_folder 'config', '/opt/config',
+                          mount_options: ['ro']
+
+  # --- provider-specific tweaks ---------------------------------------------
+  config.vm.provider 'vmware_desktop' do |v|
+    # feel free to adjust resources; these are just safe defaults
+    v.vmx['memsize']  = '1024'
+    v.vmx['numvcpus'] = '1'
+    # v.gui = true   # uncomment if you want to see the VM console
+  end
+
+  # --- multi-machine setup ---------------------------------------------------
   node_count = (ENV['N'] || 1).to_i
   (1..node_count).each do |i|
     config.vm.define "samba#{i}" do |node|
       node.vm.hostname = "samba#{i}"
-      node.vm.network  "private_network", ip: "192.168.56.#{100+i}"
+      node.vm.network  'private_network', ip: "192.168.56.#{100 + i}"
+      # If that subnet collides with an existing vmnet, pick any RFC-1918 /24.
 
-      # ===== provisioning =====
-      node.vm.provision "shell", inline: <<-SHELL
+      node.vm.provision 'shell', inline: <<-SHELL
         set -eux
         sudo apt-get update -qq
         sudo DEBIAN_FRONTEND=noninteractive apt-get -y install samba smbclient
@@ -25,7 +40,6 @@ Vagrant.configure("2") do |config|
         sudo mkdir -p /srv/samba/public
         sudo chmod 0777 /srv/samba/public
 
-        # копируем ваш готовый конфиг
         sudo cp /opt/config/smb.conf /etc/samba/smb.conf
         sudo testparm -s
         sudo systemctl restart smbd nmbd
