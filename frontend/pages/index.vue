@@ -4,7 +4,10 @@
       <v-col cols="12" md="8">
         <v-card class="mt-5">
           <v-card-title class="text-h4">
-            Welcome to Samba Web<span v-if="user">, {{ user.username }}</span>
+            Welcome to Samba Web
+            <client-only>
+              <span v-if="user">, {{ user.username }}</span>
+            </client-only>
           </v-card-title>
           <v-card-text>
             <p class="text-body-1">

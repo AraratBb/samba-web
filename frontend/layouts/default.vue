@@ -17,38 +17,6 @@
       </v-btn>
     </v-app-bar>
 
-    <v-navigation-drawer app>
-      <v-list>
-        <v-list-item to="/" exact>
-          <template v-slot:prepend>
-            <v-icon>mdi-home</v-icon>
-          </template>
-          <v-list-item-title>Home</v-list-item-title>
-        </v-list-item>
-
-        <v-list-item to="/shares">
-          <template v-slot:prepend>
-            <v-icon>mdi-folder-network</v-icon>
-          </template>
-          <v-list-item-title>Shares</v-list-item-title>
-        </v-list-item>
-
-        <v-list-item to="/users">
-          <template v-slot:prepend>
-            <v-icon>mdi-account-group</v-icon>
-          </template>
-          <v-list-item-title>Users</v-list-item-title>
-        </v-list-item>
-
-        <v-list-item to="/settings">
-          <template v-slot:prepend>
-            <v-icon>mdi-cog</v-icon>
-          </template>
-          <v-list-item-title>Settings</v-list-item-title>
-        </v-list-item>
-      </v-list>
-    </v-navigation-drawer>
-
     <v-main>
       <v-container fluid>
         <slot />
