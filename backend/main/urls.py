@@ -25,6 +25,9 @@ urlpatterns = [
     # API endpoints
     path("api/", include("samba_manager.urls")),
 
+    # Authentication endpoints
+    path("api/auth/", include("auth_app.urls")),
+
     # Authentication
     path("api-auth/", include("rest_framework.urls", namespace="rest_framework")),
     path("api-token-auth/", token_views.obtain_auth_token),
