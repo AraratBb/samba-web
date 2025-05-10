@@ -1,60 +1,100 @@
-from rest_framework import serializers
 from django.contrib.auth.models import User
-from .models import ServerConnection, SambaUser, SambaGroup, SambaDirectory
+from rest_framework import serializers
+
+from .models import SambaDirectory, SambaGroup, SambaUser, ServerConnection
+
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name']
-        read_only_fields = ['id']
+        fields = ["id", "username", "email", "first_name", "last_name"]
+        read_only_fields = ["id"]
+
 
 class ServerConnectionSerializer(serializers.ModelSerializer):
     user = serializers.PrimaryKeyRelatedField(read_only=True, default=serializers.CurrentUserDefault())
-    
+
     class Meta:
         model = ServerConnection
-        fields = ['id', 'user', 'name', 'host', 'username', 'password', 'use_ssh_key', 'ssh_key', 'created_at', 'updated_at']
-        read_only_fields = ['id', 'created_at', 'updated_at']
-        extra_kwargs = {
-            'password': {'write_only': True},
-            'ssh_key': {'write_only': True}
-        }
-    
+        fields = [
+            "id",
+            "user",
+            "name",
+            "host",
+            "username",
+            "password",
+            "use_ssh_key",
+            "ssh_key",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+        extra_kwargs = {"password": {"write_only": True}, "ssh_key": {"write_only": True}}
+
     def create(self, validated_data):
         # Set the user to the current user
-        validated_data['user'] = self.context['request'].user
+        validated_data["user"] = self.context["request"].user
         return super().create(validated_data)
 
+
 class SambaUserSerializer(serializers.ModelSerializer):
-    server_connection_name = serializers.ReadOnlyField(source='server_connection.name')
-    
+    server_connection_name = serializers.ReadOnlyField(source="server_connection.name")
+
     class Meta:
         model = SambaUser
-        fields = ['id', 'server_connection', 'server_connection_name', 'username', 'password', 'full_name', 'description', 'created_at', 'updated_at']
-        read_only_fields = ['id', 'created_at', 'updated_at']
-        extra_kwargs = {
-            'password': {'write_only': True}
-        }
+        fields = [
+            "id",
+            "server_connection",
+            "server_connection_name",
+            "username",
+            "password",
+            "full_name",
+            "description",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+        extra_kwargs = {"password": {"write_only": True}}
+
 
 class SambaGroupSerializer(serializers.ModelSerializer):
-    server_connection_name = serializers.ReadOnlyField(source='server_connection.name')
+    server_connection_name = serializers.ReadOnlyField(source="server_connection.name")
     members = serializers.PrimaryKeyRelatedField(many=True, queryset=SambaUser.objects.all(), required=False)
-    
+
     class Meta:
         model = SambaGroup
-        fields = ['id', 'server_connection', 'server_connection_name', 'name', 'description', 'members', 'created_at', 'updated_at']
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        fields = [
+            "id",
+            "server_connection",
+            "server_connection_name",
+            "name",
+            "description",
+            "members",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
 
 class SambaDirectorySerializer(serializers.ModelSerializer):
-    server_connection_name = serializers.ReadOnlyField(source='server_connection.name')
+    server_connection_name = serializers.ReadOnlyField(source="server_connection.name")
     allowed_users = serializers.PrimaryKeyRelatedField(many=True, queryset=SambaUser.objects.all(), required=False)
     allowed_groups = serializers.PrimaryKeyRelatedField(many=True, queryset=SambaGroup.objects.all(), required=False)
-    
+
     class Meta:
         model = SambaDirectory
         fields = [
-            'id', 'server_connection', 'server_connection_name', 'path', 'name', 'description',
-            'default_permission', 'is_public', 'allowed_users', 'allowed_groups',
-            'created_at', 'updated_at'
+            "id",
+            "server_connection",
+            "server_connection_name",
+            "path",
+            "name",
+            "description",
+            "default_permission",
+            "is_public",
+            "allowed_users",
+            "allowed_groups",
+            "created_at",
+            "updated_at",
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ["id", "created_at", "updated_at"]

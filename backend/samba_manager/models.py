@@ -1,25 +1,30 @@
-from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import RegexValidator
+from django.db import models
 
 # Create your models here.
+
 
 class ServerConnection(models.Model):
     """
     Model for storing server connection parameters.
     Each user can have multiple server connections.
     """
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='server_connections')
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="server_connections")
     name = models.CharField(max_length=100, help_text="Friendly name for this connection")
     host = models.CharField(
-        max_length=255, 
+        max_length=255,
         validators=[
             RegexValidator(
-                regex=r'^[a-zA-Z0-9.-]+(?::\d+)?$',
-                message="Enter a valid hostname or IP address with optional port (e.g., 'example.com:22' or '192.168.1.1')"
+                regex=r"^[a-zA-Z0-9.-]+(?::\d+)?$",
+                message=(
+                    "Enter a valid hostname or IP address with optional port "
+                    "(e.g., 'example.com:22' or '192.168.1.1')"
+                ),
             )
         ],
-        help_text="Hostname or IP address with optional port (e.g., 'example.com:22' or '192.168.1.1')"
+        help_text="Hostname or IP address with optional port (e.g., 'example.com:22' or '192.168.1.1')",
     )
     username = models.CharField(max_length=100, help_text="Username for server authentication")
     password = models.CharField(max_length=255, blank=True, null=True, help_text="Password for server authentication")
@@ -32,16 +37,18 @@ class ServerConnection(models.Model):
     class Meta:
         verbose_name = "Server Connection"
         verbose_name_plural = "Server Connections"
-        ordering = ['-updated_at']
+        ordering = ["-updated_at"]
 
     def __str__(self):
         return f"{self.name} ({self.host})"
+
 
 class SambaUser(models.Model):
     """
     Model for storing Samba users created on the server.
     """
-    server_connection = models.ForeignKey(ServerConnection, on_delete=models.CASCADE, related_name='samba_users')
+
+    server_connection = models.ForeignKey(ServerConnection, on_delete=models.CASCADE, related_name="samba_users")
     username = models.CharField(max_length=100, help_text="Samba username")
     password = models.CharField(max_length=255, help_text="Samba user password")
     full_name = models.CharField(max_length=255, blank=True, null=True, help_text="Full name of the user")
@@ -53,20 +60,22 @@ class SambaUser(models.Model):
     class Meta:
         verbose_name = "Samba User"
         verbose_name_plural = "Samba Users"
-        ordering = ['username']
-        unique_together = [['server_connection', 'username']]
+        ordering = ["username"]
+        unique_together = [["server_connection", "username"]]
 
     def __str__(self):
         return f"{self.username} on {self.server_connection.name}"
+
 
 class SambaGroup(models.Model):
     """
     Model for storing Samba groups created on the server.
     """
-    server_connection = models.ForeignKey(ServerConnection, on_delete=models.CASCADE, related_name='samba_groups')
+
+    server_connection = models.ForeignKey(ServerConnection, on_delete=models.CASCADE, related_name="samba_groups")
     name = models.CharField(max_length=100, help_text="Samba group name")
     description = models.TextField(blank=True, null=True, help_text="Description of the group")
-    members = models.ManyToManyField(SambaUser, related_name='groups', blank=True, help_text="Users in this group")
+    members = models.ManyToManyField(SambaUser, related_name="groups", blank=True, help_text="Users in this group")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -74,43 +83,49 @@ class SambaGroup(models.Model):
     class Meta:
         verbose_name = "Samba Group"
         verbose_name_plural = "Samba Groups"
-        ordering = ['name']
-        unique_together = [['server_connection', 'name']]
+        ordering = ["name"]
+        unique_together = [["server_connection", "name"]]
 
     def __str__(self):
         return f"{self.name} on {self.server_connection.name}"
+
 
 class SambaDirectory(models.Model):
     """
     Model for storing Samba directories created on the server.
     """
-    server_connection = models.ForeignKey(ServerConnection, on_delete=models.CASCADE, related_name='samba_directories')
+
+    server_connection = models.ForeignKey(ServerConnection, on_delete=models.CASCADE, related_name="samba_directories")
     path = models.CharField(max_length=255, help_text="Absolute path of the directory on the server")
     name = models.CharField(max_length=100, help_text="Share name for this directory")
     description = models.TextField(blank=True, null=True, help_text="Description of the directory")
 
     # Permissions
-    READ_ONLY = 'RO'
-    READ_WRITE = 'RW'
-    FULL_ACCESS = 'FA'
+    READ_ONLY = "RO"
+    READ_WRITE = "RW"
+    FULL_ACCESS = "FA"
 
     PERMISSION_CHOICES = [
-        (READ_ONLY, 'Read Only'),
-        (READ_WRITE, 'Read Write'),
-        (FULL_ACCESS, 'Full Access'),
+        (READ_ONLY, "Read Only"),
+        (READ_WRITE, "Read Write"),
+        (FULL_ACCESS, "Full Access"),
     ]
 
     default_permission = models.CharField(
-        max_length=2,
-        choices=PERMISSION_CHOICES,
-        default=READ_ONLY,
-        help_text="Default permission for this directory"
+        max_length=2, choices=PERMISSION_CHOICES, default=READ_ONLY, help_text="Default permission for this directory"
     )
 
     # Access control
     is_public = models.BooleanField(default=False, help_text="Whether this directory is accessible to all users")
-    allowed_users = models.ManyToManyField(SambaUser, related_name='accessible_directories', blank=True, help_text="Users allowed to access this directory")
-    allowed_groups = models.ManyToManyField(SambaGroup, related_name='accessible_directories', blank=True, help_text="Groups allowed to access this directory")
+    allowed_users = models.ManyToManyField(
+        SambaUser, related_name="accessible_directories", blank=True, help_text="Users allowed to access this directory"
+    )
+    allowed_groups = models.ManyToManyField(
+        SambaGroup,
+        related_name="accessible_directories",
+        blank=True,
+        help_text="Groups allowed to access this directory",
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -118,8 +133,8 @@ class SambaDirectory(models.Model):
     class Meta:
         verbose_name = "Samba Directory"
         verbose_name_plural = "Samba Directories"
-        ordering = ['path']
-        unique_together = [['server_connection', 'path']]
+        ordering = ["path"]
+        unique_together = [["server_connection", "path"]]
 
     def __str__(self):
         return f"{self.name} ({self.path}) on {self.server_connection.name}"

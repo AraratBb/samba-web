@@ -1,75 +1,109 @@
-# Nuxt Minimal Starter
+# Samba-Web Frontend
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+This is the frontend component of the Samba-Web application, built with Nuxt.js 3. It provides a user-friendly interface for managing Samba servers, users, groups, and shares.
 
-## Setup
+## Features
 
-Make sure to install dependencies:
+- Dashboard with server status overview
+- Server connection management
+- Samba user and group management
+- Directory/share creation and configuration
+- Permission management
+- Responsive design for desktop and mobile
+
+## Development Setup
+
+### Prerequisites
+
+- Node.js 18 or higher
+- Yarn package manager
+- Backend API running (see [backend README](../backend/README.md))
+
+### Installation
+
+1. Install dependencies:
 
 ```bash
-# npm
-npm install
-
-# pnpm
-pnpm install
-
-# yarn
+# Using yarn (recommended)
 yarn install
-
-# bun
-bun install
 ```
 
-## Development Server
+2. Configure environment variables:
 
-Start the development server on `http://localhost:3000`:
+Create a `.env` file in the frontend directory with the following variables:
+
+```
+NUXT_PUBLIC_API_BASE=http://localhost:8000/api
+```
+
+3. Start the development server:
 
 ```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
 yarn dev
-
-# bun
-bun run dev
 ```
 
-## Production
+The application will be available at `http://localhost:3000`.
+
+## Project Structure
+
+- `app.vue` - Main application entry point
+- `layouts/` - Page layouts
+- `pages/` - Application pages
+- `components/` - Reusable Vue components
+- `services/` - API service modules
+- `plugins/` - Nuxt plugins
+- `public/` - Static assets
+
+## Key Components
+
+- **Authentication** - Handles user login, registration, and session management
+- **ServerManager** - Manages Samba server connections
+- **UserManager** - Manages Samba users and groups
+- **ShareManager** - Manages Samba directories and shares
+
+## API Integration
+
+The frontend communicates with the backend API using the services in the `services/` directory. The main API endpoints are:
+
+- `/api/auth/` - Authentication endpoints
+- `/api/samba/connections/` - Server connection management
+- `/api/samba/users/` - Samba user management
+- `/api/samba/groups/` - Samba group management
+- `/api/samba/directories/` - Samba directory/share management
+
+## Testing
+
+Run the tests:
+
+```bash
+yarn test
+```
+
+## Building for Production
 
 Build the application for production:
 
 ```bash
-# npm
-npm run build
-
-# pnpm
-pnpm build
-
-# yarn
 yarn build
-
-# bun
-bun run build
 ```
 
-Locally preview production build:
+Preview the production build locally:
 
 ```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
 yarn preview
-
-# bun
-bun run preview
 ```
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+## Deployment
+
+For production deployment:
+
+1. Build the application:
+   ```bash
+   yarn build
+   ```
+
+2. Deploy the generated `.output` directory to your web server or hosting service.
+
+3. Configure your web server to serve the static files and handle client-side routing.
+
+For more information, see the [Nuxt.js deployment documentation](https://nuxt.com/docs/getting-started/deployment).

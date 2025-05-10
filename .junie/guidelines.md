@@ -43,6 +43,9 @@ This document provides guidelines and instructions for developing and testing th
    cd backend
    python manage.py runserver
    ```
+   
+### Python code style
+Use % syntax for logging. Example: logger.debug("Value: %s", val)
 
 #### Frontend Setup
 
