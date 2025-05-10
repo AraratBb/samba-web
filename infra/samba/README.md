@@ -7,9 +7,9 @@ brew install --cask virtualbox
 ```
 
 ```bash
-~ brew install vmware-fusion
-~ brew install vagrant-vmware-utility
-~ vagrant plugin list  # check for sanity
+brew install vmware-fusion
+brew install vagrant-vmware-utility
+vagrant plugin list  # check for sanity
 ```
 
 https://portal.cloud.hashicorp.com/vagrant/discover/bento/ubuntu-24.04
