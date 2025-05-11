@@ -1,52 +1,333 @@
 <template>
   <v-container>
     <v-row justify="center">
-      <v-col cols="12" md="8">
+      <v-col cols="12" md="10">
         <v-card class="mt-5">
-          <v-card-title class="text-h4">
-            Welcome to Samba Web
-            <client-only>
-              <span v-if="user">, {{ user.username }}</span>
-            </client-only>
-          </v-card-title>
-          <v-card-text>
-            <p class="text-body-1">
-              You are now logged in to the Samba Web application. This is a simple dashboard that will be expanded in the future.
-            </p>
-            <v-divider class="my-4"></v-divider>
-            <p class="text-body-1">
-              From here, you can manage your Samba shares and configurations.
-            </p>
-          </v-card-text>
-          <v-card-actions>
+          <v-card-title class="text-h4 d-flex align-center">
+            <span>Your Server Connections</span>
             <v-spacer></v-spacer>
-            <v-btn color="error" @click="logout">
-              Logout
+            <v-btn color="primary" prepend-icon="mdi-plus" @click="showAddDialog = true">
+              Add Server
             </v-btn>
-          </v-card-actions>
+          </v-card-title>
+
+          <v-card-text>
+            <v-alert v-if="error" type="error" class="mb-4">
+              {{ error }}
+            </v-alert>
+
+            <div v-if="loading" class="d-flex justify-center my-5">
+              <v-progress-circular indeterminate color="primary"></v-progress-circular>
+            </div>
+
+            <div v-else-if="serverConnections.length === 0" class="text-center my-5">
+              <p class="text-h6 text-grey">No server connections found</p>
+              <p class="text-body-1 text-grey-darken-1">
+                Click the "Add Server" button to create your first server connection.
+              </p>
+            </div>
+
+            <v-row v-else>
+              <template v-for="(connection, index) in serverConnections" :key="index">
+                <v-col v-if="connection && connection.id" cols="12" md="6" lg="4">
+                  <v-card variant="outlined" class="h-100">
+                    <v-card-title>{{ connection.name }}</v-card-title>
+                    <v-card-subtitle>{{ connection.host }}</v-card-subtitle>
+                    <v-card-text>
+                      <p><strong>Username:</strong> {{ connection.username }}</p>
+                      <p><strong>Authentication:</strong> {{ connection.use_ssh_key ? 'SSH Key' : 'Password' }}</p>
+                      <p><strong>Last Updated:</strong> {{ new Date(connection.updated_at).toLocaleString() }}</p>
+                    </v-card-text>
+                    <v-card-actions>
+                      <v-btn variant="text" color="primary" :to="`/server/${connection.id}`">
+                        Manage
+                      </v-btn>
+                      <v-spacer></v-spacer>
+                      <v-btn icon variant="text" @click="editConnection(connection)">
+                        <v-icon>mdi-pencil</v-icon>
+                      </v-btn>
+                      <v-btn icon variant="text" color="error" @click="confirmDelete(connection)">
+                        <v-icon>mdi-delete</v-icon>
+                      </v-btn>
+                    </v-card-actions>
+                  </v-card>
+                </v-col>
+              </template>
+            </v-row>
+          </v-card-text>
         </v-card>
       </v-col>
     </v-row>
+
+    <!-- Add/Edit Server Connection Dialog -->
+    <v-dialog v-model="showAddDialog" max-width="600px">
+      <v-card>
+        <v-card-title>{{ editMode ? 'Edit Server Connection' : 'Add Server Connection' }}</v-card-title>
+        <v-card-text>
+          <v-alert v-if="error" type="error" class="mb-4" dismissible @click:close="error = null">
+            {{ error }}
+          </v-alert>
+
+          <v-form ref="form" @submit.prevent="saveConnection">
+            <v-text-field
+              v-model="connectionForm.name"
+              label="Connection Name"
+              required
+              :rules="[v => !!v || 'Name is required']"
+            ></v-text-field>
+
+            <v-text-field
+              v-model="connectionForm.host"
+              label="Host (hostname or IP address)"
+              required
+              hint="Example: example.com or 192.168.1.1"
+              :rules="[v => !!v || 'Host is required']"
+            ></v-text-field>
+
+            <v-text-field
+              v-model="connectionForm.username"
+              label="Username"
+              required
+              :rules="[v => !!v || 'Username is required']"
+            ></v-text-field>
+
+            <v-checkbox
+              v-model="connectionForm.use_ssh_key"
+              label="Use SSH Key Authentication"
+            ></v-checkbox>
+
+            <v-text-field
+              v-if="!connectionForm.use_ssh_key"
+              v-model="connectionForm.password"
+              label="Password"
+              type="password"
+              :required="!connectionForm.use_ssh_key"
+              :rules="[v => !connectionForm.use_ssh_key || !!v || 'Password is required']"
+            ></v-text-field>
+
+            <v-textarea
+              v-if="connectionForm.use_ssh_key"
+              v-model="connectionForm.ssh_key"
+              label="SSH Private Key"
+              :required="connectionForm.use_ssh_key"
+              rows="5"
+              :rules="[v => !connectionForm.use_ssh_key || !!v || 'SSH Key is required']"
+            ></v-textarea>
+          </v-form>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="grey" variant="text" @click="closeAddDialog">Cancel</v-btn>
+          <v-btn color="primary" @click="saveConnection" :loading="saving">Save</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Delete Confirmation Dialog -->
+    <v-dialog v-model="showDeleteDialog" max-width="400px">
+      <v-card v-if="connectionToDelete">
+        <v-card-title>Confirm Deletion</v-card-title>
+        <v-card-text>
+          Are you sure you want to delete the server connection "{{ connectionToDelete.name }}"?
+          This action cannot be undone.
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="grey" variant="text" @click="showDeleteDialog = false">Cancel</v-btn>
+          <v-btn color="error" @click="deleteConnection" :loading="deleting">Delete</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </v-container>
 </template>
 
 <script setup>
 import { useNuxtApp } from '#app';
+import { ref, computed, onMounted } from 'vue';
 
 definePageMeta({
   layout: 'default'
 });
 
-const { $auth } = useNuxtApp();
+const { $auth, $api } = useNuxtApp();
 
 // Check if user is logged in
 const isLoggedIn = computed(() => $auth.state.isLoggedIn);
 const user = computed(() => $auth.state.user);
 
-// Redirect to login if not logged in
+// Server connections data
+const serverConnections = ref([]);
+const loading = ref(false);
+const error = ref(null);
+
+// Form data
+const showAddDialog = ref(false);
+const editMode = ref(false);
+const connectionForm = ref({
+  name: '',
+  host: '',
+  username: '',
+  password: '',
+  use_ssh_key: false,
+  ssh_key: ''
+});
+const saving = ref(false);
+
+// Delete dialog
+const showDeleteDialog = ref(false);
+const connectionToDelete = ref(null);
+const deleting = ref(false);
+
+// Fetch server connections
+const fetchServerConnections = async () => {
+  loading.value = true;
+  error.value = null;
+
+  try {
+    const response = await $api.serverConnection.getAll();
+    console.log('API response:', response);
+
+    // Since pagination is disabled, response should be a direct array
+    if (Array.isArray(response)) {
+      // Filter out any null, undefined values, or objects without an id
+      serverConnections.value = response.filter(connection => connection && connection.id);
+    } else {
+      console.error('Unexpected response format:', response);
+      serverConnections.value = [];
+    }
+  } catch (err) {
+    console.error('Error fetching server connections:', err);
+    error.value = 'Failed to load server connections. Please try again.';
+  } finally {
+    loading.value = false;
+  }
+};
+
+// Edit connection
+const editConnection = (connection) => {
+  // Validate connection before proceeding
+  if (!connection || !connection.id) {
+    console.error('Cannot edit: Invalid connection or missing ID', connection);
+    return;
+  }
+
+  editMode.value = true;
+  connectionForm.value = {
+    id: connection.id,
+    name: connection.name || '',
+    host: connection.host || '',
+    username: connection.username || '',
+    password: '',
+    use_ssh_key: !!connection.use_ssh_key,
+    ssh_key: ''
+  };
+  showAddDialog.value = true;
+};
+
+// Save connection
+const saveConnection = async () => {
+  // Validate form data before proceeding
+  if (!connectionForm.value.name || !connectionForm.value.host || !connectionForm.value.username) {
+    error.value = 'Please fill in all required fields.';
+    return;
+  }
+
+  saving.value = true;
+
+  try {
+    if (editMode.value) {
+      // Ensure we have a valid ID for updates
+      const id = connectionForm.value.id;
+      if (!id) {
+        throw new Error('Missing connection ID for update');
+      }
+
+      // Create a copy of the form data without the ID
+      const formCopy = { ...connectionForm.value };
+      delete formCopy.id;
+
+      // Only send password or ssh_key if they are provided
+      const dataToSend = { ...formCopy };
+      if (!dataToSend.password) delete dataToSend.password;
+      if (!dataToSend.ssh_key) delete dataToSend.ssh_key;
+
+      await $api.serverConnection.update(id, dataToSend);
+    } else {
+      await $api.serverConnection.create(connectionForm.value);
+    }
+
+    // Reset form and close dialog
+    closeAddDialog();
+
+    // Refresh server connections
+    await fetchServerConnections();
+  } catch (err) {
+    console.error('Error saving server connection:', err);
+    error.value = 'Failed to save server connection. Please try again.';
+  } finally {
+    saving.value = false;
+  }
+};
+
+// Confirm delete
+const confirmDelete = (connection) => {
+  // Only set connectionToDelete if connection is valid and has an id
+  if (connection && connection.id) {
+    connectionToDelete.value = connection;
+    showDeleteDialog.value = true;
+  } else {
+    console.error('Attempted to delete an invalid connection:', connection);
+  }
+};
+
+// Delete connection
+const deleteConnection = async () => {
+  // Double-check that connectionToDelete is valid and has an id
+  if (!connectionToDelete.value || !connectionToDelete.value.id) {
+    console.error('Cannot delete: Invalid connection or missing ID');
+    showDeleteDialog.value = false;
+    connectionToDelete.value = null;
+    return;
+  }
+
+  deleting.value = true;
+
+  try {
+    await $api.serverConnection.delete(connectionToDelete.value.id);
+    showDeleteDialog.value = false;
+    connectionToDelete.value = null;
+
+    // Refresh server connections
+    await fetchServerConnections();
+  } catch (err) {
+    console.error('Error deleting server connection:', err);
+    error.value = 'Failed to delete server connection. Please try again.';
+  } finally {
+    deleting.value = false;
+  }
+};
+
+// Close add dialog and reset form
+const closeAddDialog = () => {
+  showAddDialog.value = false;
+  editMode.value = false;
+  error.value = null;
+  connectionForm.value = {
+    name: '',
+    host: '',
+    username: '',
+    password: '',
+    use_ssh_key: false,
+    ssh_key: ''
+  };
+};
+
+// Redirect to login if not logged in and fetch server connections
 onMounted(() => {
   if (!isLoggedIn.value) {
     navigateTo('/login');
+  } else {
+    fetchServerConnections();
   }
 });
 

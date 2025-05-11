@@ -7,13 +7,13 @@ const AUTH_TOKEN_URL = 'http://localhost:8000/api-token-auth/';
 // Helper function to handle API responses
 const handleResponse = async (response) => {
   const data = await response.json();
-  
+
   if (!response.ok) {
     // If the response is not OK, throw an error with the response data
     const error = (data && data.detail) || response.statusText;
     return Promise.reject(error);
   }
-  
+
   return data;
 };
 
@@ -26,18 +26,18 @@ export const authService = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
     });
-    
+
     const data = await handleResponse(response);
-    
+
     // Store user token in localStorage
     if (data.token) {
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify({ username }));
     }
-    
+
     return data;
   },
-  
+
   // Register user
   async register(userData) {
     const response = await fetch(`${API_BASE_URL}/auth/register/`, {
@@ -45,15 +45,15 @@ export const authService = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(userData)
     });
-    
+
     return handleResponse(response);
   },
-  
+
   // Logout user
   async logout() {
     // Get token from localStorage
     const token = localStorage.getItem('token');
-    
+
     if (token) {
       const response = await fetch(`${API_BASE_URL}/auth/logout/`, {
         method: 'POST',
@@ -62,32 +62,32 @@ export const authService = {
           'Authorization': `Token ${token}`
         }
       });
-      
+
       // Clear user data from localStorage
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      
+
       return handleResponse(response);
     }
-    
+
     // If no token, just clear localStorage
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    
+
     return { detail: 'Successfully logged out.' };
   },
-  
+
   // Check if user is logged in
   isLoggedIn() {
     return !!localStorage.getItem('token');
   },
-  
+
   // Get current user
   getCurrentUser() {
     const user = localStorage.getItem('user');
     return user ? JSON.parse(user) : null;
   },
-  
+
   // Get auth header
   getAuthHeader() {
     const token = localStorage.getItem('token');
@@ -95,7 +95,173 @@ export const authService = {
   }
 };
 
+// Server Connection service
+export const serverConnectionService = {
+  // Get all server connections for the current user
+  async getAll() {
+    const response = await fetch(`${API_BASE_URL}/server-connections/`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  },
+
+  // Get a specific server connection
+  async getById(id) {
+    const response = await fetch(`${API_BASE_URL}/server-connections/${id}/`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  },
+
+  // Create a new server connection
+  async create(connectionData) {
+    const response = await fetch(`${API_BASE_URL}/server-connections/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      },
+      body: JSON.stringify(connectionData)
+    });
+
+    return handleResponse(response);
+  },
+
+  // Update a server connection
+  async update(id, connectionData) {
+    const response = await fetch(`${API_BASE_URL}/server-connections/${id}/`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      },
+      body: JSON.stringify(connectionData)
+    });
+
+    return handleResponse(response);
+  },
+
+  // Delete a server connection
+  async delete(id) {
+    const response = await fetch(`${API_BASE_URL}/server-connections/${id}/`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  }
+};
+
+// Samba Service
+export const sambaService = {
+  // Get service status
+  async getServiceStatus(serverConnectionId) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/service_status/`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  },
+
+  // Get users
+  async getUsers(serverConnectionId) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/users/`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  },
+
+  // Get groups
+  async getGroups(serverConnectionId) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/groups/`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  },
+
+  // Get directories
+  async getDirectories(serverConnectionId) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/directories/`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  },
+
+  // Get connected sessions
+  async getConnectedSessions(serverConnectionId) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/connected_sessions/`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  },
+
+  // Get resource usage
+  async getResourceUsage(serverConnectionId) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/resource_usage/`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  },
+
+  // Get logs
+  async getLogs(serverConnectionId, lines = 100, service = 'smbd') {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/logs/?lines=${lines}&service=${service}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  }
+};
+
 // Export default API service
 export default {
-  auth: authService
+  auth: authService,
+  serverConnection: serverConnectionService,
+  sambaService: sambaService
 };

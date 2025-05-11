@@ -11,6 +11,13 @@ class ServerConnection(models.Model):
     Each user can have multiple server connections.
     """
 
+    # Distribution choices
+    UBUNTU_24_04 = "ubuntu24.04"
+
+    DISTRIBUTION_CHOICES = [
+        (UBUNTU_24_04, "Ubuntu 24.04"),
+    ]
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="server_connections")
     name = models.CharField(max_length=100, help_text="Friendly name for this connection")
     host = models.CharField(
@@ -30,6 +37,9 @@ class ServerConnection(models.Model):
     password = models.CharField(max_length=255, blank=True, null=True, help_text="Password for server authentication")
     use_ssh_key = models.BooleanField(default=False, help_text="Whether to use SSH key authentication")
     ssh_key = models.TextField(blank=True, null=True, help_text="SSH private key for authentication")
+    distribution = models.CharField(
+        max_length=20, choices=DISTRIBUTION_CHOICES, default=UBUNTU_24_04, help_text="Server distribution"
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -1,10 +1,17 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
+  // Disable SSR to make the app a SPA (resolves hydration mismatch errors)
+  ssr: false,
+
   compatibilityDate: '2024-11-01',
   devtools: { enabled: true },
 
-  // Add Vuetify plugin
-  plugins: ['~/plugins/vuetify.ts'],
+  // Add plugins
+  plugins: [
+    '~/plugins/vuetify.ts',
+    '~/plugins/auth.js',
+    '~/plugins/api.js'
+  ],
 
   // CSS configuration
   css: ['vuetify/styles', '@mdi/font/css/materialdesignicons.css'],
