@@ -18,8 +18,8 @@
                 <v-icon>mdi-arrow-left</v-icon>
               </v-btn>
               <span>{{ serverConnection?.name || 'Server' }}</span>
-              <v-chip class="ml-4" :color="serviceStatus?.running ? 'success' : 'error'" size="small">
-                {{ serviceStatus?.running ? 'Running' : 'Stopped' }}
+              <v-chip class="ml-4" :color="isServiceRunning ? 'success' : 'error'" size="small">
+                {{ isServiceRunning ? 'Running' : 'Stopped' }}
               </v-chip>
               <v-spacer></v-spacer>
               <v-btn color="primary" @click="refreshData">
@@ -50,7 +50,7 @@
                 <v-card-title>Service Status</v-card-title>
                 <v-card-text>
                   <v-list>
-                    <v-list-item v-for="(value, key) in serviceStatus?.services" :key="key">
+                    <v-list-item v-for="(value, key) in servicesList" :key="key">
                       <template v-slot:prepend>
                         <v-icon :color="value.active ? 'success' : 'error'">
                           {{ value.active ? 'mdi-check-circle' : 'mdi-alert-circle' }}
@@ -67,26 +67,26 @@
               <v-card>
                 <v-card-title>Resource Usage</v-card-title>
                 <v-card-text>
-                  <template v-if="resourceUsage">
-                    <p><strong>CPU Usage:</strong> {{ resourceUsage.cpu_usage }}%</p>
+                  <template v-if="formattedResourceUsage">
+                    <p><strong>CPU Usage:</strong> {{ formattedResourceUsage.cpu_usage }}%</p>
                     <v-progress-linear
-                      :model-value="resourceUsage.cpu_usage"
+                      :model-value="formattedResourceUsage.cpu_usage"
                       color="primary"
                       height="10"
                       class="mb-3"
                     ></v-progress-linear>
 
-                    <p><strong>Memory Usage:</strong> {{ resourceUsage.memory_used }} / {{ resourceUsage.memory_total }} ({{ resourceUsage.memory_percent }}%)</p>
+                    <p><strong>Memory Usage:</strong> {{ formattedResourceUsage.memory_used }} / {{ formattedResourceUsage.memory_total }} ({{ formattedResourceUsage.memory_percent }}%)</p>
                     <v-progress-linear
-                      :model-value="resourceUsage.memory_percent"
+                      :model-value="formattedResourceUsage.memory_percent"
                       color="primary"
                       height="10"
                       class="mb-3"
                     ></v-progress-linear>
 
-                    <p><strong>Disk Usage:</strong> {{ resourceUsage.disk_used }} / {{ resourceUsage.disk_total }} ({{ resourceUsage.disk_percent }}%)</p>
+                    <p><strong>Disk Usage:</strong> {{ formattedResourceUsage.disk_used }} / {{ formattedResourceUsage.disk_total }} ({{ formattedResourceUsage.disk_percent }}%)</p>
                     <v-progress-linear
-                      :model-value="resourceUsage.disk_percent"
+                      :model-value="formattedResourceUsage.disk_percent"
                       color="primary"
                       height="10"
                     ></v-progress-linear>
@@ -244,7 +244,7 @@
                 </thead>
                 <tbody>
                   <tr v-for="(session, index) in connectedSessions" :key="index">
-                    <td>{{ session.user }}</td>
+                    <td>{{ session.username }}</td>
                     <td>{{ session.client }}</td>
                     <td>{{ session.connected_since }}</td>
                     <td>{{ session.protocol }}</td>
@@ -310,6 +310,46 @@ const serverId = computed(() => route.params.id);
 
 // Check if user is logged in
 const isLoggedIn = computed(() => $auth.state.isLoggedIn);
+
+// Computed properties for service status
+const isServiceRunning = computed(() => serviceStatus.value?.overall?.active || false);
+
+const servicesList = computed(() => {
+  if (!serviceStatus.value) return {};
+
+  // Extract just the service objects (exclude 'overall')
+  const services = {};
+  if (serviceStatus.value.smbd) services.smbd = serviceStatus.value.smbd;
+  if (serviceStatus.value.nmbd) services.nmbd = serviceStatus.value.nmbd;
+
+  return services;
+});
+
+// Computed properties for resource usage
+const formattedResourceUsage = computed(() => {
+  if (!resourceUsage.value) return null;
+
+  // Extract CPU usage
+  const cpuUsage = resourceUsage.value.cpu?.total || 0;
+
+  // Extract memory usage
+  const memoryTotal = resourceUsage.value.memory?.total || 0;
+
+  // Extract disk usage
+  const diskUsed = resourceUsage.value.disk?.used || '0';
+  const diskTotal = resourceUsage.value.disk?.total || '0';
+  const diskPercent = parseInt(resourceUsage.value.disk?.usage_percent || '0');
+
+  return {
+    cpu_usage: cpuUsage,
+    memory_used: `${memoryTotal}%`,
+    memory_total: '100%',
+    memory_percent: memoryTotal,
+    disk_used: diskUsed,
+    disk_total: diskTotal,
+    disk_percent: diskPercent
+  };
+});
 
 // Data
 const loading = ref(true);

@@ -1103,7 +1103,7 @@ class Ubuntu24SambaService(SambaService):
 
             # Get connected sessions using smbstatus
             try:
-                _, stdout, _ = self.execute_command("sudo smbstatus --json")
+                _, stdout, _ = self.execute_command("sudo smbstatus --json", get_pty=True)
 
                 # If JSON output is supported
                 if stdout.strip() and stdout.strip()[0] == "{":
@@ -1113,14 +1113,15 @@ class Ubuntu24SambaService(SambaService):
 
                     # Process sessions from JSON
                     if "sessions" in data:
-                        for session in data["sessions"]:
+                        for session in data["sessions"].values():
                             sessions.append(
                                 {
                                     "username": session.get("username", "unknown"),
-                                    "client": session.get("machine", "unknown"),
+                                    "client": session.get("remote_machine", "unknown"),
                                     "encryption": session.get("encryption", "unknown"),
-                                    "protocol": session.get("protocol", "unknown"),
-                                    "connected_at": session.get("connected_at", "unknown"),
+                                    "protocol": session.get("session_dialect", "unknown"),
+                                    # todo: parse tcons
+                                    # "connected_at": session.get("connected_at", "unknown"),
                                 }
                             )
                 else:

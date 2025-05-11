@@ -110,12 +110,13 @@ class SambaService(ABC):
             self.ssh_client.close()
             self.connected = False
 
-    def execute_command(self, command: str) -> tuple[int, str, str]:
+    def execute_command(self, command: str, get_pty: bool = False) -> tuple[int, str, str]:
         """
         Execute a command on the server.
 
         Args:
             command: The command to execute.
+            get_pty: Whether to allocate a pseudo-terminal.
 
         Returns:
             Tuple containing (return_code, stdout, stderr).
@@ -129,7 +130,7 @@ class SambaService(ABC):
             raise SSHConnectionError("Not connected to server")
 
         logger.debug("Executing command: %s", command)
-        stdin, stdout, stderr = self.ssh_client.exec_command(command)
+        stdin, stdout, stderr = self.ssh_client.exec_command(command, get_pty=get_pty)
         return_code = stdout.channel.recv_exit_status()
 
         stdout_str = stdout.read().decode("utf-8").strip()

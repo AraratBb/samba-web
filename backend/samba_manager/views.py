@@ -133,7 +133,8 @@ class SambaServiceViewSet(viewsets.ViewSet):
             return Response({"error": "Server connection not found"}, status=status.HTTP_404_NOT_FOUND)
 
         try:
-            status_data = service.get_service_status()
+            with service:  # Use context manager to handle connection
+                status_data = service.get_service_status()
             return Response(status_data)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -146,7 +147,8 @@ class SambaServiceViewSet(viewsets.ViewSet):
             return Response({"error": "Server connection not found"}, status=status.HTTP_404_NOT_FOUND)
 
         try:
-            users = service.get_users()
+            with service:  # Use context manager to handle connection
+                users = service.get_users()
             return Response(users)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -159,7 +161,8 @@ class SambaServiceViewSet(viewsets.ViewSet):
             return Response({"error": "Server connection not found"}, status=status.HTTP_404_NOT_FOUND)
 
         try:
-            groups = service.get_groups()
+            with service:  # Use context manager to handle connection
+                groups = service.get_groups()
             return Response(groups)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -172,7 +175,8 @@ class SambaServiceViewSet(viewsets.ViewSet):
             return Response({"error": "Server connection not found"}, status=status.HTTP_404_NOT_FOUND)
 
         try:
-            directories = service.get_directories()
+            with service:  # Use context manager to handle connection
+                directories = service.get_directories()
             return Response(directories)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -185,7 +189,8 @@ class SambaServiceViewSet(viewsets.ViewSet):
             return Response({"error": "Server connection not found"}, status=status.HTTP_404_NOT_FOUND)
 
         try:
-            sessions = service.get_connected_sessions()
+            with service:  # Use context manager to handle connection
+                sessions = service.get_connected_sessions()
             return Response(sessions)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -198,7 +203,8 @@ class SambaServiceViewSet(viewsets.ViewSet):
             return Response({"error": "Server connection not found"}, status=status.HTTP_404_NOT_FOUND)
 
         try:
-            usage = service.get_resource_usage()
+            with service:  # Use context manager to handle connection
+                usage = service.get_resource_usage()
             return Response(usage)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -214,7 +220,8 @@ class SambaServiceViewSet(viewsets.ViewSet):
         service_name = request.query_params.get("service", "smbd")
 
         try:
-            logs = service.get_logs(lines=int(lines), service=service_name)
+            with service:  # Use context manager to handle connection
+                logs = service.get_logs(lines=int(lines), service=service_name)
             return Response(logs)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
