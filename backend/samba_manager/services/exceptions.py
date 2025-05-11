@@ -111,6 +111,48 @@ class DirectoryPermissionError(DirectoryException):
     pass
 
 
+class DirectoryModificationError(DirectoryException):
+    """Exception raised when directory modification fails."""
+
+    pass
+
+
+class DirectoryDeletionError(DirectoryException):
+    """Exception raised when directory deletion fails."""
+
+    pass
+
+
+class MonitoringException(SambaServiceException):
+    """Base exception for monitoring-related errors."""
+
+    pass
+
+
+class ServiceStatusError(MonitoringException):
+    """Exception raised when getting service status fails."""
+
+    pass
+
+
+class SessionsInfoError(MonitoringException):
+    """Exception raised when getting sessions information fails."""
+
+    pass
+
+
+class ResourceUsageError(MonitoringException):
+    """Exception raised when getting resource usage information fails."""
+
+    pass
+
+
+class LogsAccessError(MonitoringException):
+    """Exception raised when accessing logs fails."""
+
+    pass
+
+
 class CommandExecutionError(SambaServiceException):
     """Exception raised when a command execution fails."""
 
