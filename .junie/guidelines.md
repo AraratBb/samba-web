@@ -46,6 +46,7 @@ This document provides guidelines and instructions for developing and testing th
    
 ### Python code style
 Use % syntax for logging. Example: logger.debug("Value: %s", val)
+Run `uv lock` command after adding new dependency, and `uv sync` after that.
 
 #### Frontend Setup
 

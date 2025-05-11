@@ -175,16 +175,35 @@ class SambaService(ABC):
             logger.error("Samba software not found: %s", str(e))
             raise SambaSoftwareNotFoundError("Samba or smbclient is not installed on the server") from e
 
-    def restart_samba_services(self) -> None:
+    def restart_samba_services(self) -> bool:
         """
         Restart Samba services (smbd and nmbd).
 
-        Raises:
-            CommandExecutionError: If restarting services fails.
+        Returns:
+            bool: True if services were restarted successfully, False otherwise.
         """
         logger.info("Restarting Samba services")
-        self.execute_command("sudo systemctl restart smbd nmbd")
-        logger.info("Samba services restarted successfully")
+        try:
+            self.execute_command("sudo systemctl restart smbd nmbd")
+            logger.info("Samba services restarted successfully")
+            return True
+        except CommandExecutionError as e:
+            logger.warning("Failed to restart Samba services: %s", str(e))
+            # Try to get more information about the failure
+            try:
+                _, smbd_status, _ = self.execute_command("sudo systemctl status smbd")
+                logger.warning("smbd status: %s", smbd_status)
+            except Exception:
+                pass
+
+            try:
+                _, nmbd_status, _ = self.execute_command("sudo systemctl status nmbd")
+                logger.warning("nmbd status: %s", nmbd_status)
+            except Exception:
+                pass
+
+            # Continue execution even if services failed to restart
+            return False
 
     def validate_samba_config(self) -> bool:
         """

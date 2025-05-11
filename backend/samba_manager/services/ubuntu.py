@@ -52,17 +52,26 @@ class Ubuntu24SambaService(SambaService):
         logger.info("Creating Samba group '%s'", group_name)
 
         try:
-            # Check if group already exists
+            # Check if group already exists in the database
+            existing_group = SambaGroup.objects.filter(
+                server_connection=self.server_connection, name=group_name
+            ).first()
+
+            if existing_group:
+                logger.info("Group '%s' already exists in database, returning existing group", group_name)
+                return existing_group
+
+            # Check if system group already exists
             try:
                 _, stdout, _ = self.execute_command(f"getent group {group_name}")
                 if stdout:
-                    logger.warning("Group '%s' already exists", group_name)
+                    logger.warning("Group '%s' already exists on system", group_name)
             except CommandExecutionError:
                 # Group doesn't exist, create it
                 logger.info("Creating system group '%s'", group_name)
                 self.execute_command(f"sudo groupadd {group_name}")
 
-            # Create the group in Samba
+            # Create the group in Samba (if needed)
             logger.info("Creating Samba group '%s'", group_name)
 
             # Create the group model instance
@@ -228,6 +237,12 @@ class Ubuntu24SambaService(SambaService):
             # Create the directory if it doesn't exist
             self.execute_command(f"sudo mkdir -p {path}")
 
+            # Verify the directory was created
+            _, stdout, _ = self.execute_command(f"sudo test -d {path} && echo 'Directory exists'")
+            if "Directory exists" not in stdout:
+                logger.error("Failed to create directory '%s'", path)
+                raise DirectoryCreationError(f"Failed to create directory '{path}': Directory does not exist after creation")
+
             # Set appropriate permissions based on the access level
             if is_public:
                 logger.info("Setting public permissions for directory '%s'", path)
@@ -269,6 +284,8 @@ class Ubuntu24SambaService(SambaService):
     create mask = 0777
     directory mask = 0777
     """
+                # Log the share configuration for debugging
+                logger.info("Share configuration for public directory: %s", share_config)
             else:
                 # Set read/write permissions based on default_permission
                 if default_permission == SambaDirectory.READ_ONLY:
@@ -315,7 +332,9 @@ class Ubuntu24SambaService(SambaService):
             self.validate_samba_config()
 
             # Restart Samba services
-            self.restart_samba_services()
+            restart_success = self.restart_samba_services()
+            if not restart_success:
+                logger.warning("Failed to restart Samba services after creating directory '%s', but continuing", path)
 
             # Create the directory model instance
             directory = SambaDirectory.objects.create(

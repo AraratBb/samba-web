@@ -55,6 +55,8 @@ For detailed API documentation, run the development server and visit `/api/docs/
 
 ## Testing
 
+### Unit Tests
+
 Run the Django tests:
 ```bash
 python manage.py test
@@ -64,6 +66,60 @@ To run tests with coverage:
 ```bash
 coverage run --source='.' manage.py test
 coverage report
+```
+
+### Integration Tests
+
+The project includes integration tests for the Samba service that use Vagrant to provision a real Ubuntu 24.04 VM with Samba installed.
+
+#### Prerequisites
+
+- Vagrant installed on your system
+- VirtualBox or VMware for VM provisioning
+
+#### Running Integration Tests
+
+1. Make sure you have the development dependencies installed:
+   ```bash
+   uv pip install -e ".[dev]"
+   ```
+
+2. Start the Vagrant VM (if not already running):
+   ```bash
+   cd ../infra/samba
+   vagrant up
+   cd ../../backend
+   ```
+
+3. Run the integration tests:
+   ```bash
+   # Run all integration tests
+   pytest -xvs samba_manager/tests/integration/
+
+   # Run a specific test file
+   pytest -xvs samba_manager/tests/integration/test_ubuntu24_samba_service.py
+
+   # Run a specific test method
+   pytest -xvs samba_manager/tests/integration/test_ubuntu24_samba_service.py::TestUbuntu24SambaService::test_create_user
+   ```
+
+The integration tests are marked with `@pytest.mark.integration` and `@pytest.mark.slow`. You can use these markers to include or exclude them:
+
+```bash
+# Run only integration tests
+pytest -xvs -m integration
+
+# Run all tests except slow ones
+pytest -xvs -m "not slow"
+```
+
+#### Test Cleanup
+
+The integration tests automatically clean up resources created during testing. If you need to manually clean up, you can destroy the Vagrant VM:
+
+```bash
+cd ../infra/samba
+vagrant destroy -f
 ```
 
 ## Code Quality Tools
