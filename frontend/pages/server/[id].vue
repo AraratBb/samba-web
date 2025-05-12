@@ -85,7 +85,7 @@
 <script setup>
 import { useNuxtApp } from '#app';
 import { ref, computed, onMounted, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 // Import components
 import ServerHeader from '~/components/server/ServerHeader.vue';
@@ -111,6 +111,7 @@ definePageMeta({
 
 const { $auth, $api } = useNuxtApp();
 const route = useRoute();
+const router = useRouter();
 const serverId = computed(() => route.params.id);
 
 // Check if user is logged in
@@ -154,11 +155,14 @@ const refreshData = async () => {
   }
 };
 
-// Watch for tab changes to load data as needed
+// Watch for tab changes to load data as needed and update URL hash
 watch(activeTab, (newTab) => {
   if (newTab === 'logs' && (!logs.value || logs.value.length === 0)) {
     // Logs will be loaded by the LogsTab component
   }
+
+  // Update URL hash when tab changes
+  router.replace({ hash: `#${newTab}` });
 });
 
 // Redirect to login if not logged in and load data
@@ -166,6 +170,17 @@ onMounted(() => {
   if (!isLoggedIn.value) {
     navigateTo('/login');
   } else {
+    // Check if there's a hash in the URL and set the activeTab accordingly
+    const hash = route.hash;
+    if (hash && hash.startsWith('#')) {
+      const tabName = hash.substring(1); // Remove the # character
+      // Check if the tab exists in our tabs
+      const validTabs = ['overview', 'users', 'groups', 'shares', 'sessions', 'logs'];
+      if (validTabs.includes(tabName)) {
+        activeTab.value = tabName;
+      }
+    }
+
     refreshData();
   }
 });
