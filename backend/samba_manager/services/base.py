@@ -19,6 +19,50 @@ from .exceptions import (
 logger = logging.getLogger(__name__)
 
 
+class CommandResult:
+    """
+    A class that represents the result of a command execution.
+
+    This class behaves like both a tuple (for unpacking) and a string (for direct use),
+    making it compatible with both usage patterns in the codebase.
+    """
+
+    def __init__(self, return_code: int, stdout: str, stderr: str):
+        """
+        Initialize the CommandResult.
+
+        Args:
+            return_code: The return code of the command.
+            stdout: The standard output of the command.
+            stderr: The standard error of the command.
+        """
+        self.return_code = return_code
+        self.stdout = stdout
+        self.stderr = stderr
+
+    def __iter__(self):
+        """Allow unpacking as a tuple."""
+        yield self.return_code
+        yield self.stdout
+        yield self.stderr
+
+    def __str__(self):
+        """Return the stdout when used as a string."""
+        return self.stdout
+
+    def __repr__(self):
+        """Return a string representation of the CommandResult."""
+        return f"CommandResult(return_code={self.return_code}, stdout='{self.stdout}', stderr='{self.stderr}')"
+
+    def strip(self):
+        """Mimic the string strip method."""
+        return self.stdout.strip()
+
+    def split(self, *args, **kwargs):
+        """Mimic the string split method."""
+        return self.stdout.split(*args, **kwargs)
+
+
 class SambaService(ABC):
     """
     Base class for Samba server management.
@@ -110,43 +154,70 @@ class SambaService(ABC):
             self.ssh_client.close()
             self.connected = False
 
-    def execute_command(self, command: str, get_pty: bool = False) -> tuple[int, str, str]:
+    def execute_command(self, command: str, get_pty: bool = False, max_retries: int = 2) -> tuple[int, str, str]:
         """
         Execute a command on the server.
 
         Args:
             command: The command to execute.
             get_pty: Whether to allocate a pseudo-terminal.
+            max_retries: Maximum number of connection retries.
 
         Returns:
             Tuple containing (return_code, stdout, stderr).
 
         Raises:
-            SSHConnectionError: If not connected to the server.
+            SSHConnectionError: If not connected to the server after retries.
             CommandExecutionError: If the command execution fails.
         """
-        if not self.connected or not self.ssh_client:
-            logger.error("Not connected to server")
-            raise SSHConnectionError("Not connected to server")
+        retries = 0
+        while retries <= max_retries:
+            try:
+                # Check if we're connected, and try to connect if not
+                if not self.connected or not self.ssh_client:
+                    logger.info("Not connected to server, attempting to connect...")
+                    self.connect()
 
-        logger.debug("Executing command: %s", command)
-        stdin, stdout, stderr = self.ssh_client.exec_command(command, get_pty=get_pty)
-        return_code = stdout.channel.recv_exit_status()
+                logger.debug("Executing command: %s", command)
+                stdin, stdout, stderr = self.ssh_client.exec_command(command, get_pty=get_pty)
+                return_code = stdout.channel.recv_exit_status()
 
-        stdout_str = stdout.read().decode("utf-8").strip()
-        stderr_str = stderr.read().decode("utf-8").strip()
+                stdout_str = stdout.read().decode("utf-8").strip()
+                stderr_str = stderr.read().decode("utf-8").strip()
 
-        logger.debug("Command '%s' returned code %d", command, return_code)
-        logger.debug("stdout: %s", stdout_str)
+                logger.debug("Command '%s' returned code %d", command, return_code)
+                logger.debug("stdout: %s", stdout_str)
 
-        if stderr_str:
-            logger.debug("stderr: %s", stderr_str)
+                if stderr_str:
+                    logger.debug("stderr: %s", stderr_str)
 
-        if return_code != 0:
-            logger.error("Command '%s' failed with return code %d", command, return_code)
-            raise CommandExecutionError(command, return_code, stdout_str, stderr_str)
+                if return_code != 0:
+                    logger.error("Command '%s' failed with return code %d", command, return_code)
+                    raise CommandExecutionError(command, return_code, stdout_str, stderr_str)
 
-        return return_code, stdout_str, stderr_str
+                # Create a CommandResult object that can be used both as a tuple and as a string
+                return CommandResult(return_code, stdout_str, stderr_str)
+
+            except (paramiko.SSHException, paramiko.AuthenticationException, SSHConnectionError) as e:
+                # If we get a connection error, try to reconnect
+                logger.warning("SSH connection error: %s. Retry %d of %d", str(e), retries + 1, max_retries)
+                self.connected = False
+                self.ssh_client = None
+                retries += 1
+
+                if retries > max_retries:
+                    logger.error("Failed to connect to server after %d retries", max_retries)
+                    error_msg = f"Failed to connect to server after {max_retries} retries: {str(e)}"
+                    raise SSHConnectionError(error_msg) from e
+
+                # Wait a bit before retrying
+                import time
+
+                time.sleep(1)
+            except Exception as e:
+                # For other exceptions, just raise them
+                logger.error("Error executing command: %s", str(e))
+                raise
 
     def check_samba_installed(self) -> bool:
         """

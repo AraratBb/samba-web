@@ -180,7 +180,7 @@ export const serverConnectionService = {
 export const sambaService = {
   // Get service status
   async getServiceStatus(serverConnectionId) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/service_status/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/system/${serverConnectionId}/service_status/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -193,7 +193,7 @@ export const sambaService = {
 
   // Get users
   async getUsers(serverConnectionId) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/users/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/users/${serverConnectionId}/users/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -206,7 +206,7 @@ export const sambaService = {
 
   // Get groups
   async getGroups(serverConnectionId) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/groups/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/groups/${serverConnectionId}/groups/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -219,7 +219,7 @@ export const sambaService = {
 
   // Get shares
   async getShares(serverConnectionId) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/shares/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/shares/${serverConnectionId}/shares/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -232,7 +232,7 @@ export const sambaService = {
 
   // Get connected sessions
   async getConnectedSessions(serverConnectionId) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/connected_sessions/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/system/${serverConnectionId}/connected_sessions/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -245,7 +245,7 @@ export const sambaService = {
 
   // Get resource usage
   async getResourceUsage(serverConnectionId) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/resource_usage/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/system/${serverConnectionId}/resource_usage/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -258,7 +258,7 @@ export const sambaService = {
 
   // Get logs
   async getLogs(serverConnectionId, lines = 100, service = 'smbd') {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/logs/?lines=${lines}&service=${service}`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/system/${serverConnectionId}/logs/?lines=${lines}&service=${service}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -271,7 +271,7 @@ export const sambaService = {
 
   // Create a new user
   async createUser(serverConnectionId, userData) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/users/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/users/${serverConnectionId}/users_create/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -285,7 +285,7 @@ export const sambaService = {
 
   // Update a user
   async updateUser(serverConnectionId, username, userData) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/users/${username}/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/users/${serverConnectionId}/users/${username}/`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -299,7 +299,7 @@ export const sambaService = {
 
   // Delete a user
   async deleteUser(serverConnectionId, username) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/users/${username}/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/users/${serverConnectionId}/users/${username}/`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
@@ -312,7 +312,7 @@ export const sambaService = {
 
   // Create a new group
   async createGroup(serverConnectionId, groupData) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/groups/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/groups/${serverConnectionId}/groups_create/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -326,7 +326,7 @@ export const sambaService = {
 
   // Update a group
   async updateGroup(serverConnectionId, groupName, groupData) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/groups/${groupName}/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/groups/${serverConnectionId}/groups/${groupName}/`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -340,7 +340,7 @@ export const sambaService = {
 
   // Delete a group
   async deleteGroup(serverConnectionId, groupName) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/groups/${groupName}/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/groups/${serverConnectionId}/groups/${groupName}/`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
@@ -353,7 +353,7 @@ export const sambaService = {
 
   // Create a new directory
   async createShare(serverConnectionId, shareData) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/shares/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/shares/${serverConnectionId}/shares_create/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -367,7 +367,7 @@ export const sambaService = {
 
   // Update a share
   async updateShare(serverConnectionId, sharePath, shareData) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/shares/${encodeURIComponent(sharePath)}/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/shares/${serverConnectionId}/shares/${encodeURIComponent(sharePath)}/`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -381,7 +381,7 @@ export const sambaService = {
 
   // Delete a directory
   async deleteShare(serverConnectionId, sharePath) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/shares/${encodeURIComponent(sharePath)}/`, {
+    const response = await fetch(`${API_BASE_URL}/samba-service/shares/${serverConnectionId}/shares/${encodeURIComponent(sharePath)}/`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',

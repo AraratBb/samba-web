@@ -6,13 +6,17 @@ export function useServiceStatus(api, serverId) {
   const error = ref(null);
 
   // Computed property to check if service is running
-  const isServiceRunning = computed(() => serviceStatus.value?.overall?.active || false);
+  const isServiceRunning = computed(() => {
+    // Check if status is "running" or if both smbd and nmbd are running
+    return serviceStatus.value?.status === "running" || 
+           (serviceStatus.value?.smbd_running === true && serviceStatus.value?.nmbd_running === true);
+  });
 
   // Fetch service status
   const fetchServiceStatus = async () => {
     loading.value = true;
     error.value = null;
-    
+
     try {
       serviceStatus.value = await api.sambaService.getServiceStatus(serverId.value);
     } catch (err) {

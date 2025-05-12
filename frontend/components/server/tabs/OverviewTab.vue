@@ -70,10 +70,17 @@ const props = defineProps({
 const servicesList = computed(() => {
   if (!props.serviceStatus) return {};
 
-  // Extract just the service objects (exclude 'overall')
-  const services = {};
-  if (props.serviceStatus.smbd) services.smbd = props.serviceStatus.smbd;
-  if (props.serviceStatus.nmbd) services.nmbd = props.serviceStatus.nmbd;
+  // Create service objects based on the backend response
+  const services = {
+    smbd: {
+      active: props.serviceStatus.smbd_running === true,
+      status: props.serviceStatus.smbd_running ? 'Running' : 'Stopped'
+    },
+    nmbd: {
+      active: props.serviceStatus.nmbd_running === true,
+      status: props.serviceStatus.nmbd_running ? 'Running' : 'Stopped'
+    }
+  };
 
   return services;
 });
@@ -83,24 +90,26 @@ const formattedResourceUsage = computed(() => {
   if (!props.resourceUsage) return null;
 
   // Extract CPU usage
-  const cpuUsage = props.resourceUsage.cpu?.total || 0;
+  const cpuUsage = props.resourceUsage.cpu?.usage || 0;
 
   // Extract memory usage
   const memoryTotal = props.resourceUsage.memory?.total || 0;
+  const memoryUsed = props.resourceUsage.memory?.used || 0;
+  const memoryPercent = props.resourceUsage.memory?.usage || 0;
 
   // Extract disk usage
   const diskUsed = props.resourceUsage.disk?.used || '0';
   const diskTotal = props.resourceUsage.disk?.total || '0';
-  const diskPercent = parseInt(props.resourceUsage.disk?.usage_percent || '0');
+  const diskPercent = props.resourceUsage.disk?.usage || 0;
 
   return {
-    cpu_usage: cpuUsage,
-    memory_used: `${memoryTotal}%`,
-    memory_total: '100%',
-    memory_percent: memoryTotal,
+    cpu_usage: parseFloat(cpuUsage.toFixed(1)),
+    memory_used: `${memoryUsed} MB`,
+    memory_total: `${memoryTotal} MB`,
+    memory_percent: parseFloat(memoryPercent.toFixed(1)),
     disk_used: diskUsed,
     disk_total: diskTotal,
-    disk_percent: diskPercent
+    disk_percent: parseFloat(diskPercent.toFixed(1))
   };
 });
 </script>
