@@ -9,16 +9,16 @@
     single-line
     variant="underlined"
     @update:model-value="$emit('update:modelValue', $event)"
-  ></v-text-field>
+  />
 </template>
 
 <script setup>
-defineProps({
-  modelValue: {
-    type: String,
-    default: ''
-  }
-});
+  defineProps({
+    modelValue: {
+      type: String,
+      default: ''
+    }
+  })
 
-defineEmits(['update:modelValue']);
+  defineEmits(['update:modelValue'])
 </script>

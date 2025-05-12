@@ -57,46 +57,46 @@
 </template>
 
 <script setup>
-import { defineProps, computed } from 'vue';
+  import { defineProps, computed } from 'vue'
 
-const props = defineProps({
-  connectedSessions: {
-    type: Array,
-    default: () => []
-  }
-});
-
-// Function to format ISO 8601 datetime strings
-const formatDateTime = (isoString) => {
-  try {
-    const date = new Date(isoString);
-    if (isNaN(date.getTime())) {
-      return isoString; // Return original string if parsing fails
+  const props = defineProps({
+    connectedSessions: {
+      type: Array,
+      default: () => []
     }
-    return date.toLocaleString();
-  } catch (error) {
-    console.error('Error formatting date:', error);
-    return isoString;
-  }
-};
+  })
 
-// Check if the sessions data contains an error
-const hasError = computed(() => {
-  return props.connectedSessions.length > 0 && props.connectedSessions[0].error !== undefined;
-});
-
-// Extract the error message from the sessions data
-const errorMessage = computed(() => {
-  if (hasError.value) {
-    return props.connectedSessions[0].message || props.connectedSessions[0].error;
+  // Function to format ISO 8601 datetime strings
+  const formatDateTime = isoString => {
+    try {
+      const date = new Date(isoString)
+      if (isNaN(date.getTime())) {
+        return isoString // Return original string if parsing fails
+      }
+      return date.toLocaleString()
+    } catch (error) {
+      console.error('Error formatting date:', error)
+      return isoString
+    }
   }
-  return '';
-});
+
+  // Check if the sessions data contains an error
+  const hasError = computed(() => {
+    return props.connectedSessions.length > 0 && props.connectedSessions[0].error !== undefined
+  })
+
+  // Extract the error message from the sessions data
+  const errorMessage = computed(() => {
+    if (hasError.value) {
+      return props.connectedSessions[0].message || props.connectedSessions[0].error
+    }
+    return ''
+  })
 </script>
 
 <style scoped>
-/* :deep() needed for v-table shadow-DOM-like structure */
-:deep(.v-table tbody tr:nth-child(odd)) {
-  background: rgba(var(--v-theme-on-surface), .04);
-}
+  /* :deep() needed for v-table shadow-DOM-like structure */
+  :deep(.v-table tbody tr:nth-child(odd)) {
+    background: rgba(var(--v-theme-on-surface), 0.04);
+  }
 </style>

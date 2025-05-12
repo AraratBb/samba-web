@@ -2,7 +2,7 @@
   <v-card>
     <v-card-title class="d-flex align-center">
       <span>Samba Logs</span>
-      <v-spacer></v-spacer>
+      <v-spacer />
       <v-select
         v-model="logService"
         :items="['smbd', 'nmbd']"
@@ -11,7 +11,7 @@
         class="ml-2"
         style="max-width: 150px"
         @update:model-value="updateLogService"
-      ></v-select>
+      />
       <v-select
         v-model="logLines"
         :items="[50, 100, 200, 500]"
@@ -20,10 +20,14 @@
         class="ml-2"
         style="max-width: 150px"
         @update:model-value="updateLogLines"
-      ></v-select>
+      />
     </v-card-title>
     <v-card-text>
-      <v-sheet class="bg-grey-lighten-4 pa-4" rounded style="font-family: monospace; white-space: pre-wrap; overflow-x: auto">
+      <v-sheet
+        class="bg-grey-lighten-4 pa-4"
+        rounded
+        style="font-family: monospace; white-space: pre-wrap; overflow-x: auto"
+      >
         {{ logs?.join('\n') || 'No logs available' }}
       </v-sheet>
     </v-card-text>
@@ -31,46 +35,50 @@
 </template>
 
 <script setup>
-import { ref, defineProps, defineEmits, computed, onMounted } from 'vue';
-import { useNuxtApp } from '#app';
-import { useLogs } from '~/composables/useLogs';
+  import { defineProps, defineEmits, computed, onMounted } from 'vue'
 
-const props = defineProps({
-  serverId: {
-    type: String,
-    required: true
+  import { useNuxtApp } from '#app'
+  import { useLogs } from '~/composables/useLogs'
+
+  const props = defineProps({
+    serverId: {
+      type: String,
+      required: true
+    }
+  })
+
+  const emit = defineEmits(['update:logs'])
+
+  // Get API from Nuxt app
+  const { $api } = useNuxtApp()
+
+  // Get logs methods from composable
+  const {
+    logs,
+    logService,
+    logLines,
+    fetchLogs,
+    updateLogService: updateService,
+    updateLogLines: updateLines
+  } = useLogs(
+    $api,
+    computed(() => props.serverId)
+  )
+
+  // Update log service
+  const updateLogService = service => {
+    updateService(service)
+    emit('update:logs', logs.value)
   }
-});
 
-const emit = defineEmits(['update:logs']);
+  // Update log lines
+  const updateLogLines = lines => {
+    updateLines(lines)
+    emit('update:logs', logs.value)
+  }
 
-// Get API from Nuxt app
-const { $api } = useNuxtApp();
-
-// Get logs methods from composable
-const { 
-  logs, 
-  logService, 
-  logLines, 
-  fetchLogs, 
-  updateLogService: updateService, 
-  updateLogLines: updateLines 
-} = useLogs($api, computed(() => props.serverId));
-
-// Update log service
-const updateLogService = (service) => {
-  updateService(service);
-  emit('update:logs', logs.value);
-};
-
-// Update log lines
-const updateLogLines = (lines) => {
-  updateLines(lines);
-  emit('update:logs', logs.value);
-};
-
-// Fetch logs on mount
-onMounted(() => {
-  fetchLogs();
-});
+  // Fetch logs on mount
+  onMounted(() => {
+    fetchLogs()
+  })
 </script>

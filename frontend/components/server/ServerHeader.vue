@@ -10,7 +10,7 @@
           <v-chip class="ml-4" :color="isServiceRunning ? 'success' : 'error'" size="small">
             {{ isServiceRunning ? 'Running' : 'Stopped' }}
           </v-chip>
-          <v-spacer></v-spacer>
+          <v-spacer />
           <v-btn color="primary" @click="$emit('refresh')">
             <v-icon>mdi-refresh</v-icon>
           </v-btn>
@@ -22,16 +22,16 @@
 </template>
 
 <script setup>
-defineProps({
-  serverConnection: {
-    type: Object,
-    default: () => ({})
-  },
-  isServiceRunning: {
-    type: Boolean,
-    default: false
-  }
-});
+  defineProps({
+    serverConnection: {
+      type: Object,
+      default: () => ({})
+    },
+    isServiceRunning: {
+      type: Boolean,
+      default: false
+    }
+  })
 
-defineEmits(['refresh']);
+  defineEmits(['refresh'])
 </script>

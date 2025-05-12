@@ -2,14 +2,14 @@
   <v-card>
     <v-card-title class="d-flex align-center">
       <span>Samba Shares</span>
-      <v-spacer></v-spacer>
+      <v-spacer />
       <v-btn color="primary" prepend-icon="mdi-folder-plus" @click="openAddShareDialog">
         Add Share
       </v-btn>
     </v-card-title>
     <v-card-text>
       <SearchField v-model="shareSearch" />
-      
+
       <v-data-table
         :headers="shareHeaders"
         :items="shares"
@@ -21,18 +21,24 @@
         density="compact"
         item-value="path"
       >
-        <template v-slot:item.is_public="{ item }">
+        <template #item.is_public="{ item }">
           {{ item.is_public ? 'Yes' : 'No' }}
         </template>
-        <template v-slot:item.actions="{ item }">
+        <template #item.actions="{ item }">
           <v-btn icon variant="text" size="small" @click="openEditShareDialog(item)">
             <v-icon>mdi-pencil</v-icon>
           </v-btn>
-          <v-btn icon variant="text" size="small" color="error" @click="openDeleteShareDialog(item)">
+          <v-btn
+            icon
+            variant="text"
+            size="small"
+            color="error"
+            @click="openDeleteShareDialog(item)"
+          >
             <v-icon>mdi-delete</v-icon>
           </v-btn>
         </template>
-        <template v-slot:no-data>
+        <template #no-data>
           <div class="text-center">No shares found</div>
         </template>
       </v-data-table>
@@ -50,7 +56,7 @@
     @save="saveShare"
     @close="closeShareDialog"
   />
-  
+
   <!-- Confirm Dialog for Delete -->
   <ConfirmDialog
     v-model="deleteShareDialog"
@@ -62,77 +68,54 @@
 </template>
 
 <script setup>
-import { ref, defineProps, defineEmits, computed } from 'vue';
-import { useNuxtApp } from '#app';
-import { useShares } from '~/composables/useShares';
-import SearchField from '~/components/common/SearchField.vue';
-import ShareDialog from '~/components/server/dialogs/ShareDialog.vue';
-import ConfirmDialog from '~/components/common/ConfirmDialog.vue';
+  import { ref, defineProps, defineEmits, computed } from 'vue'
 
-const props = defineProps({
-  serverId: {
-    type: String,
-    required: true
-  },
-  shares: {
-    type: Array,
-    required: true
-  },
-  users: {
-    type: Array,
-    required: true
-  },
-  groups: {
-    type: Array,
-    required: true
-  }
-});
+  import { useNuxtApp } from '#app'
+  import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
+  import SearchField from '~/components/common/SearchField.vue'
+  import ShareDialog from '~/components/server/dialogs/ShareDialog.vue'
+  import { useShares } from '~/composables/useShares'
 
-const emit = defineEmits(['refresh']);
+  const props = defineProps({
+    serverId: {
+      type: String,
+      required: true
+    },
+    shares: {
+      type: Array,
+      required: true
+    },
+    users: {
+      type: Array,
+      required: true
+    },
+    groups: {
+      type: Array,
+      required: true
+    }
+  })
 
-// Get API from Nuxt app
-const { $api } = useNuxtApp();
+  const emit = defineEmits(['refresh'])
 
-// Get share methods from composable
-const { createShare, updateShare, deleteShare: removeShare } = useShares(
-  $api,
-  computed(() => props.serverId)
-);
+  // Get API from Nuxt app
+  const { $api } = useNuxtApp()
 
-// UI state
-const shareSearch = ref('');
-const shareDialog = ref(false);
-const deleteShareDialog = ref(false);
-const dialogMode = ref('add');
-const editedShare = ref({
-  name: '',
-  path: '',
-  description: '',
-  default_permission: 'read_only',
-  is_public: false,
-  allowed_users: [],
-  allowed_groups: []
-});
+  // Get share methods from composable
+  const {
+    createShare,
+    updateShare,
+    deleteShare: removeShare
+  } = useShares(
+    $api,
+    computed(() => props.serverId)
+  )
 
-// Table headers
-const shareHeaders = [
-  { title: 'Name', key: 'name' },
-  { title: 'Path', key: 'path' },
-  { title: 'Permission', key: 'default_permission' },
-  { title: 'Public', key: 'is_public' },
-  { title: 'Actions', key: 'actions', sortable: false }
-];
-
-// Permission options
-const permissionOptions = [
-  { title: 'Read Only', value: 'read_only' },
-  { title: 'Read Write', value: 'read_write' },
-  { title: 'Full Access', value: 'full_access' }
-];
-
-// Dialog methods
-const openAddShareDialog = () => {
-  editedShare.value = {
+  // UI state
+  const shareSearch = ref('')
+  const shareDialog = ref(false)
+  const deleteShareDialog = ref(false)
+  const dialogMode = ref('add')
+  const editedShare = ref({
     name: '',
     path: '',
     description: '',
@@ -140,50 +123,78 @@ const openAddShareDialog = () => {
     is_public: false,
     allowed_users: [],
     allowed_groups: []
-  };
-  dialogMode.value = 'add';
-  shareDialog.value = true;
-};
+  })
 
-const openEditShareDialog = (item) => {
-  const shareData = item.raw || item;
-  editedShare.value = { ...shareData };
-  dialogMode.value = 'edit';
-  shareDialog.value = true;
-};
+  // Table headers
+  const shareHeaders = [
+    { title: 'Name', key: 'name' },
+    { title: 'Path', key: 'path' },
+    { title: 'Permission', key: 'default_permission' },
+    { title: 'Public', key: 'is_public' },
+    { title: 'Actions', key: 'actions', sortable: false }
+  ]
 
-const openDeleteShareDialog = (item) => {
-  const shareData = item.raw || item;
-  editedShare.value = { ...shareData };
-  deleteShareDialog.value = true;
-};
+  // Permission options
+  const permissionOptions = [
+    { title: 'Read Only', value: 'read_only' },
+    { title: 'Read Write', value: 'read_write' },
+    { title: 'Full Access', value: 'full_access' }
+  ]
 
-const closeShareDialog = () => {
-  shareDialog.value = false;
-  deleteShareDialog.value = false;
-};
-
-// Data methods
-const saveShare = async (shareData) => {
-  let success = false;
-  
-  if (dialogMode.value === 'add') {
-    success = await createShare(shareData);
-  } else {
-    success = await updateShare(shareData.path, shareData);
+  // Dialog methods
+  const openAddShareDialog = () => {
+    editedShare.value = {
+      name: '',
+      path: '',
+      description: '',
+      default_permission: 'read_only',
+      is_public: false,
+      allowed_users: [],
+      allowed_groups: []
+    }
+    dialogMode.value = 'add'
+    shareDialog.value = true
   }
-  
-  if (success) {
-    closeShareDialog();
-    emit('refresh');
-  }
-};
 
-const deleteShare = async () => {
-  const success = await removeShare(editedShare.value.path);
-  if (success) {
-    closeShareDialog();
-    emit('refresh');
+  const openEditShareDialog = item => {
+    const shareData = item.raw || item
+    editedShare.value = { ...shareData }
+    dialogMode.value = 'edit'
+    shareDialog.value = true
   }
-};
+
+  const openDeleteShareDialog = item => {
+    const shareData = item.raw || item
+    editedShare.value = { ...shareData }
+    deleteShareDialog.value = true
+  }
+
+  const closeShareDialog = () => {
+    shareDialog.value = false
+    deleteShareDialog.value = false
+  }
+
+  // Data methods
+  const saveShare = async shareData => {
+    let success = false
+
+    if (dialogMode.value === 'add') {
+      success = await createShare(shareData)
+    } else {
+      success = await updateShare(shareData.path, shareData)
+    }
+
+    if (success) {
+      closeShareDialog()
+      emit('refresh')
+    }
+  }
+
+  const deleteShare = async () => {
+    const success = await removeShare(editedShare.value.path)
+    if (success) {
+      closeShareDialog()
+      emit('refresh')
+    }
+  }
 </script>

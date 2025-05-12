@@ -2,24 +2,25 @@
   <v-app>
     <v-app-bar app color="primary" dark>
       <v-app-bar-title>
-        <nuxt-link to="/" style="text-decoration: none; color: inherit; display: flex; align-items: center;">
-          <v-icon class="mr-2">mdi-server</v-icon>
+        <nuxt-link
+          to="/"
+          style="text-decoration: none; color: inherit; display: flex; align-items: center"
+        >
+          <v-icon class="mr-2"> mdi-server </v-icon>
           Samba Management
         </nuxt-link>
       </v-app-bar-title>
-      <v-spacer></v-spacer>
+      <v-spacer />
       <v-chip v-if="isLoggedIn && user" class="mr-3">
         <v-avatar left>
           <v-icon>mdi-account</v-icon>
         </v-avatar>
         {{ user.username }}
       </v-chip>
-      <v-btn icon @click="logout" v-if="isLoggedIn">
+      <v-btn v-if="isLoggedIn" icon @click="logout">
         <v-icon>mdi-logout</v-icon>
       </v-btn>
-      <v-btn v-else to="/login" text>
-        Login
-      </v-btn>
+      <v-btn v-else to="/login" text> Login </v-btn>
     </v-app-bar>
 
     <v-main>
@@ -27,32 +28,31 @@
         <slot />
       </v-container>
     </v-main>
-
   </v-app>
 </template>
 
 <script setup>
-const { $auth } = useNuxtApp();
+  const { $auth } = useNuxtApp()
 
-// Check if user is logged in
-const isLoggedIn = computed(() => $auth.state.isLoggedIn);
-const user = computed(() => $auth.state.user);
+  // Check if user is logged in
+  const isLoggedIn = computed(() => $auth.state.isLoggedIn)
+  const user = computed(() => $auth.state.user)
 
-// Redirect to login if not logged in
-onMounted(() => {
-  if (!isLoggedIn.value) {
-    navigateTo('/login');
+  // Redirect to login if not logged in
+  onMounted(() => {
+    if (!isLoggedIn.value) {
+      navigateTo('/login')
+    }
+  })
+
+  const logout = async () => {
+    try {
+      // Call the logout method from the auth plugin
+      await $auth.logout()
+      // Navigate to the login page
+      navigateTo('/login')
+    } catch (error) {
+      console.error('Logout error:', error)
+    }
   }
-});
-
-const logout = async () => {
-  try {
-    // Call the logout method from the auth plugin
-    await $auth.logout();
-    // Navigate to the login page
-    navigateTo('/login');
-  } catch (error) {
-    console.error('Logout error:', error);
-  }
-}
 </script>

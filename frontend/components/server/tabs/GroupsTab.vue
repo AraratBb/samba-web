@@ -2,14 +2,14 @@
   <v-card>
     <v-card-title class="d-flex align-center">
       <span>Samba Groups</span>
-      <v-spacer></v-spacer>
+      <v-spacer />
       <v-btn color="primary" prepend-icon="mdi-account-group" @click="openAddGroupDialog">
         Add Group
       </v-btn>
     </v-card-title>
     <v-card-text>
       <SearchField v-model="groupSearch" />
-      
+
       <v-data-table
         :headers="groupHeaders"
         :items="groups"
@@ -21,20 +21,28 @@
         density="compact"
         item-value="name"
       >
-        <template v-slot:item.members="{ item }">
-          {{ item.member_usernames && item.member_usernames.length > 0 
-            ? item.member_usernames.join(', ') 
-            : '-' }}
+        <template #item.members="{ item }">
+          {{
+            item.member_usernames && item.member_usernames.length > 0
+              ? item.member_usernames.join(', ')
+              : '-'
+          }}
         </template>
-        <template v-slot:item.actions="{ item }">
+        <template #item.actions="{ item }">
           <v-btn icon variant="text" size="small" @click="openEditGroupDialog(item)">
             <v-icon>mdi-pencil</v-icon>
           </v-btn>
-          <v-btn icon variant="text" size="small" color="error" @click="openDeleteGroupDialog(item)">
+          <v-btn
+            icon
+            variant="text"
+            size="small"
+            color="error"
+            @click="openDeleteGroupDialog(item)"
+          >
             <v-icon>mdi-delete</v-icon>
           </v-btn>
         </template>
-        <template v-slot:no-data>
+        <template #no-data>
           <div class="text-center">No groups found</div>
         </template>
       </v-data-table>
@@ -50,7 +58,7 @@
     @save="saveGroup"
     @close="closeGroupDialog"
   />
-  
+
   <!-- Confirm Dialog for Delete -->
   <ConfirmDialog
     v-model="deleteGroupDialog"
@@ -62,108 +70,113 @@
 </template>
 
 <script setup>
-import { ref, defineProps, defineEmits, computed } from 'vue';
-import { useNuxtApp } from '#app';
-import { useGroups } from '~/composables/useGroups';
-import SearchField from '~/components/common/SearchField.vue';
-import GroupDialog from '~/components/server/dialogs/GroupDialog.vue';
-import ConfirmDialog from '~/components/common/ConfirmDialog.vue';
+  import { ref, defineProps, defineEmits, computed } from 'vue'
 
-const props = defineProps({
-  serverId: {
-    type: String,
-    required: true
-  },
-  groups: {
-    type: Array,
-    required: true
-  },
-  users: {
-    type: Array,
-    required: true
-  }
-});
+  import { useNuxtApp } from '#app'
+  import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
+  import SearchField from '~/components/common/SearchField.vue'
+  import GroupDialog from '~/components/server/dialogs/GroupDialog.vue'
+  import { useGroups } from '~/composables/useGroups'
 
-const emit = defineEmits(['refresh']);
+  const props = defineProps({
+    serverId: {
+      type: String,
+      required: true
+    },
+    groups: {
+      type: Array,
+      required: true
+    },
+    users: {
+      type: Array,
+      required: true
+    }
+  })
 
-// Get API from Nuxt app
-const { $api } = useNuxtApp();
+  const emit = defineEmits(['refresh'])
 
-// Get group methods from composable
-const { createGroup, updateGroup, deleteGroup: removeGroup } = useGroups(
-  $api,
-  computed(() => props.serverId)
-);
+  // Get API from Nuxt app
+  const { $api } = useNuxtApp()
 
-// UI state
-const groupSearch = ref('');
-const groupDialog = ref(false);
-const deleteGroupDialog = ref(false);
-const dialogMode = ref('add');
-const editedGroup = ref({
-  name: '',
-  description: '',
-  members: []
-});
+  // Get group methods from composable
+  const {
+    createGroup,
+    updateGroup,
+    deleteGroup: removeGroup
+  } = useGroups(
+    $api,
+    computed(() => props.serverId)
+  )
 
-// Table headers
-const groupHeaders = [
-  { title: 'Name', key: 'name' },
-  { title: 'Description', key: 'description', format: value => value || '-' },
-  { title: 'Members', key: 'members' },
-  { title: 'Actions', key: 'actions', sortable: false }
-];
-
-// Dialog methods
-const openAddGroupDialog = () => {
-  editedGroup.value = {
+  // UI state
+  const groupSearch = ref('')
+  const groupDialog = ref(false)
+  const deleteGroupDialog = ref(false)
+  const dialogMode = ref('add')
+  const editedGroup = ref({
     name: '',
     description: '',
     members: []
-  };
-  dialogMode.value = 'add';
-  groupDialog.value = true;
-};
+  })
 
-const openEditGroupDialog = (item) => {
-  const groupData = item.raw || item;
-  editedGroup.value = { ...groupData };
-  dialogMode.value = 'edit';
-  groupDialog.value = true;
-};
+  // Table headers
+  const groupHeaders = [
+    { title: 'Name', key: 'name' },
+    { title: 'Description', key: 'description', format: value => value || '-' },
+    { title: 'Members', key: 'members' },
+    { title: 'Actions', key: 'actions', sortable: false }
+  ]
 
-const openDeleteGroupDialog = (item) => {
-  const groupData = item.raw || item;
-  editedGroup.value = { ...groupData };
-  deleteGroupDialog.value = true;
-};
-
-const closeGroupDialog = () => {
-  groupDialog.value = false;
-  deleteGroupDialog.value = false;
-};
-
-// Data methods
-const saveGroup = async (groupData) => {
-  let success = false;
-  
-  if (dialogMode.value === 'add') {
-    success = await createGroup(groupData);
-  } else {
-    success = await updateGroup(groupData.name, groupData);
+  // Dialog methods
+  const openAddGroupDialog = () => {
+    editedGroup.value = {
+      name: '',
+      description: '',
+      members: []
+    }
+    dialogMode.value = 'add'
+    groupDialog.value = true
   }
-  
-  if (success) {
-    closeGroupDialog();
-    emit('refresh');
-  }
-};
 
-const deleteGroup = async () => {
-  const success = await removeGroup(editedGroup.value.name);
-  if (success) {
-    closeGroupDialog();
-    emit('refresh');
+  const openEditGroupDialog = item => {
+    const groupData = item.raw || item
+    editedGroup.value = { ...groupData }
+    dialogMode.value = 'edit'
+    groupDialog.value = true
   }
-};
+
+  const openDeleteGroupDialog = item => {
+    const groupData = item.raw || item
+    editedGroup.value = { ...groupData }
+    deleteGroupDialog.value = true
+  }
+
+  const closeGroupDialog = () => {
+    groupDialog.value = false
+    deleteGroupDialog.value = false
+  }
+
+  // Data methods
+  const saveGroup = async groupData => {
+    let success = false
+
+    if (dialogMode.value === 'add') {
+      success = await createGroup(groupData)
+    } else {
+      success = await updateGroup(groupData.name, groupData)
+    }
+
+    if (success) {
+      closeGroupDialog()
+      emit('refresh')
+    }
+  }
+
+  const deleteGroup = async () => {
+    const success = await removeGroup(editedGroup.value.name)
+    if (success) {
+      closeGroupDialog()
+      emit('refresh')
+    }
+  }
 </script>

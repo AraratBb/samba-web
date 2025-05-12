@@ -5,7 +5,7 @@
         <v-card class="mt-5">
           <v-card-title class="text-h4 d-flex align-center">
             <span>Server Connections</span>
-            <v-spacer></v-spacer>
+            <v-spacer />
             <v-btn color="primary" prepend-icon="mdi-plus" @click="showAddDialog = true">
               Add Server
             </v-btn>
@@ -17,7 +17,7 @@
             </v-alert>
 
             <div v-if="loading" class="d-flex justify-center my-5">
-              <v-progress-circular indeterminate color="primary"></v-progress-circular>
+              <v-progress-circular indeterminate color="primary" />
             </div>
 
             <div v-else-if="serverConnections.length === 0" class="text-center my-5">
@@ -41,24 +41,30 @@
                 density="compact"
                 item-value="id"
               >
-                <template v-slot:item.use_ssh_key="{ item }">
+                <template #item.use_ssh_key="{ item }">
                   {{ item.use_ssh_key ? 'SSH Key' : 'Password' }}
                 </template>
-                <template v-slot:item.updated_at="{ item }">
+                <template #item.updated_at="{ item }">
                   {{ new Date(item.updated_at).toLocaleString() }}
                 </template>
-                <template v-slot:item.actions="{ item }">
+                <template #item.actions="{ item }">
                   <v-btn variant="text" color="primary" size="small" :to="`/server/${item.id}`">
                     Manage
                   </v-btn>
                   <v-btn icon variant="text" size="small" @click="editConnection(item)">
                     <v-icon>mdi-pencil</v-icon>
                   </v-btn>
-                  <v-btn icon variant="text" size="small" color="error" @click="confirmDelete(item)">
+                  <v-btn
+                    icon
+                    variant="text"
+                    size="small"
+                    color="error"
+                    @click="confirmDelete(item)"
+                  >
                     <v-icon>mdi-delete</v-icon>
                   </v-btn>
                 </template>
-                <template v-slot:no-data>
+                <template #no-data>
                   <div class="text-center">No server connections found</div>
                 </template>
               </v-data-table>
@@ -71,7 +77,11 @@
     <!-- Add/Edit Server Connection Dialog -->
     <v-dialog v-model="showAddDialog" max-width="600px">
       <v-card>
-        <v-card-title>{{ editMode ? 'Edit Server Connection' : 'Add Server Connection' }}</v-card-title>
+        <v-card-title>
+          {{
+            editMode ? 'Edit Server Connection' : 'Add Server Connection'
+          }}
+        </v-card-title>
         <v-card-text>
           <v-alert v-if="error" type="error" class="mb-4" dismissible @click:close="error = null">
             {{ error }}
@@ -83,7 +93,7 @@
               label="Connection Name"
               required
               :rules="[v => !!v || 'Name is required']"
-            ></v-text-field>
+            />
 
             <v-text-field
               v-model="connectionForm.host"
@@ -91,19 +101,16 @@
               required
               hint="Example: example.com or 192.168.1.1"
               :rules="[v => !!v || 'Host is required']"
-            ></v-text-field>
+            />
 
             <v-text-field
               v-model="connectionForm.username"
               label="Username"
               required
               :rules="[v => !!v || 'Username is required']"
-            ></v-text-field>
+            />
 
-            <v-checkbox
-              v-model="connectionForm.use_ssh_key"
-              label="Use SSH Key Authentication"
-            ></v-checkbox>
+            <v-checkbox v-model="connectionForm.use_ssh_key" label="Use SSH Key Authentication" />
 
             <v-text-field
               v-if="!connectionForm.use_ssh_key"
@@ -112,7 +119,7 @@
               type="password"
               :required="!connectionForm.use_ssh_key"
               :rules="[v => !connectionForm.use_ssh_key || !!v || 'Password is required']"
-            ></v-text-field>
+            />
 
             <v-textarea
               v-if="connectionForm.use_ssh_key"
@@ -121,13 +128,13 @@
               :required="connectionForm.use_ssh_key"
               rows="5"
               :rules="[v => !connectionForm.use_ssh_key || !!v || 'SSH Key is required']"
-            ></v-textarea>
+            />
           </v-form>
         </v-card-text>
         <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn color="grey" variant="text" @click="closeAddDialog">Cancel</v-btn>
-          <v-btn color="primary" @click="saveConnection" :loading="saving">Save</v-btn>
+          <v-spacer />
+          <v-btn color="grey" variant="text" @click="closeAddDialog"> Cancel </v-btn>
+          <v-btn color="primary" :loading="saving" @click="saveConnection"> Save </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -141,9 +148,9 @@
           This action cannot be undone.
         </v-card-text>
         <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn color="grey" variant="text" @click="showDeleteDialog = false">Cancel</v-btn>
-          <v-btn color="error" @click="deleteConnection" :loading="deleting">Delete</v-btn>
+          <v-spacer />
+          <v-btn color="grey" variant="text" @click="showDeleteDialog = false"> Cancel </v-btn>
+          <v-btn color="error" :loading="deleting" @click="deleteConnection"> Delete </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -151,215 +158,222 @@
 </template>
 
 <script setup>
-import { useNuxtApp } from '#app';
-import { ref, computed, onMounted } from 'vue';
-import SearchField from '~/components/common/SearchField.vue';
+  import { ref, computed, onMounted } from 'vue'
 
-definePageMeta({
-  layout: 'default'
-});
+  import { useNuxtApp } from '#app'
+  import SearchField from '~/components/common/SearchField.vue'
 
-const { $auth, $api } = useNuxtApp();
+  definePageMeta({
+    layout: 'default'
+  })
 
-// Check if user is logged in
-const isLoggedIn = computed(() => $auth.state.isLoggedIn);
-const user = computed(() => $auth.state.user);
+  const { $auth, $api } = useNuxtApp()
 
-// Server connections data
-const serverConnections = ref([]);
-const loading = ref(false);
-const error = ref(null);
-const serverSearch = ref('');
+  // Check if user is logged in
+  const isLoggedIn = computed(() => $auth.state.isLoggedIn)
+  // eslint-disable-next-line no-unused-vars
+  const user = computed(() => $auth.state.user)
 
-// Table headers
-const serverHeaders = [
-  { title: 'Name', key: 'name' },
-  { title: 'Host', key: 'host' },
-  { title: 'Username', key: 'username' },
-  { title: 'Authentication', key: 'use_ssh_key' },
-  { title: 'Last Updated', key: 'updated_at' },
-  { title: 'Actions', key: 'actions', sortable: false }
-];
+  // Server connections data
+  const serverConnections = ref([])
+  const loading = ref(false)
+  const error = ref(null)
+  const serverSearch = ref('')
 
-// Form data
-const showAddDialog = ref(false);
-const editMode = ref(false);
-const connectionForm = ref({
-  name: '',
-  host: '',
-  username: '',
-  password: '',
-  use_ssh_key: false,
-  ssh_key: ''
-});
-const saving = ref(false);
+  // Table headers
+  const serverHeaders = [
+    { title: 'Name', key: 'name' },
+    { title: 'Host', key: 'host' },
+    { title: 'Username', key: 'username' },
+    { title: 'Authentication', key: 'use_ssh_key' },
+    { title: 'Last Updated', key: 'updated_at' },
+    { title: 'Actions', key: 'actions', sortable: false }
+  ]
 
-// Delete dialog
-const showDeleteDialog = ref(false);
-const connectionToDelete = ref(null);
-const deleting = ref(false);
-
-// Fetch server connections
-const fetchServerConnections = async () => {
-  loading.value = true;
-  error.value = null;
-
-  try {
-    const response = await $api.serverConnection.getAll();
-    console.log('API response:', response);
-
-    // Since pagination is disabled, response should be a direct array
-    if (Array.isArray(response)) {
-      // Filter out any null, undefined values, or objects without an id
-      serverConnections.value = response.filter(connection => connection && connection.id);
-    } else {
-      console.error('Unexpected response format:', response);
-      serverConnections.value = [];
-    }
-  } catch (err) {
-    console.error('Error fetching server connections:', err);
-    error.value = 'Failed to load server connections. Please try again.';
-  } finally {
-    loading.value = false;
-  }
-};
-
-// Edit connection
-const editConnection = (connection) => {
-  // Validate connection before proceeding
-  if (!connection || !connection.id) {
-    console.error('Cannot edit: Invalid connection or missing ID', connection);
-    return;
-  }
-
-  editMode.value = true;
-  connectionForm.value = {
-    id: connection.id,
-    name: connection.name || '',
-    host: connection.host || '',
-    username: connection.username || '',
-    password: '',
-    use_ssh_key: !!connection.use_ssh_key,
-    ssh_key: ''
-  };
-  showAddDialog.value = true;
-};
-
-// Save connection
-const saveConnection = async () => {
-  // Validate form data before proceeding
-  if (!connectionForm.value.name || !connectionForm.value.host || !connectionForm.value.username) {
-    error.value = 'Please fill in all required fields.';
-    return;
-  }
-
-  saving.value = true;
-
-  try {
-    if (editMode.value) {
-      // Ensure we have a valid ID for updates
-      const id = connectionForm.value.id;
-      if (!id) {
-        throw new Error('Missing connection ID for update');
-      }
-
-      // Create a copy of the form data without the ID
-      const formCopy = { ...connectionForm.value };
-      delete formCopy.id;
-
-      // Only send password or ssh_key if they are provided
-      const dataToSend = { ...formCopy };
-      if (!dataToSend.password) delete dataToSend.password;
-      if (!dataToSend.ssh_key) delete dataToSend.ssh_key;
-
-      await $api.serverConnection.update(id, dataToSend);
-    } else {
-      await $api.serverConnection.create(connectionForm.value);
-    }
-
-    // Reset form and close dialog
-    closeAddDialog();
-
-    // Refresh server connections
-    await fetchServerConnections();
-  } catch (err) {
-    console.error('Error saving server connection:', err);
-    error.value = 'Failed to save server connection. Please try again.';
-  } finally {
-    saving.value = false;
-  }
-};
-
-// Confirm delete
-const confirmDelete = (connection) => {
-  // Only set connectionToDelete if connection is valid and has an id
-  if (connection && connection.id) {
-    connectionToDelete.value = connection;
-    showDeleteDialog.value = true;
-  } else {
-    console.error('Attempted to delete an invalid connection:', connection);
-  }
-};
-
-// Delete connection
-const deleteConnection = async () => {
-  // Double-check that connectionToDelete is valid and has an id
-  if (!connectionToDelete.value || !connectionToDelete.value.id) {
-    console.error('Cannot delete: Invalid connection or missing ID');
-    showDeleteDialog.value = false;
-    connectionToDelete.value = null;
-    return;
-  }
-
-  deleting.value = true;
-
-  try {
-    await $api.serverConnection.delete(connectionToDelete.value.id);
-    showDeleteDialog.value = false;
-    connectionToDelete.value = null;
-
-    // Refresh server connections
-    await fetchServerConnections();
-  } catch (err) {
-    console.error('Error deleting server connection:', err);
-    error.value = 'Failed to delete server connection. Please try again.';
-  } finally {
-    deleting.value = false;
-  }
-};
-
-// Close add dialog and reset form
-const closeAddDialog = () => {
-  showAddDialog.value = false;
-  editMode.value = false;
-  error.value = null;
-  connectionForm.value = {
+  // Form data
+  const showAddDialog = ref(false)
+  const editMode = ref(false)
+  const connectionForm = ref({
     name: '',
     host: '',
     username: '',
     password: '',
     use_ssh_key: false,
     ssh_key: ''
-  };
-};
+  })
+  const saving = ref(false)
 
-// Redirect to login if not logged in and fetch server connections
-onMounted(() => {
-  if (!isLoggedIn.value) {
-    navigateTo('/login');
-  } else {
-    fetchServerConnections();
-  }
-});
+  // Delete dialog
+  const showDeleteDialog = ref(false)
+  const connectionToDelete = ref(null)
+  const deleting = ref(false)
 
-const logout = async () => {
-  try {
-    // Call the logout method from the auth plugin
-    await $auth.logout();
-    // Navigate to the login page
-    navigateTo('/login');
-  } catch (error) {
-    console.error('Logout error:', error);
+  // Fetch server connections
+  const fetchServerConnections = async () => {
+    loading.value = true
+    error.value = null
+
+    try {
+      const response = await $api.serverConnection.getAll()
+      console.log('API response:', response)
+
+      // Since pagination is disabled, response should be a direct array
+      if (Array.isArray(response)) {
+        // Filter out any null, undefined values, or objects without an id
+        serverConnections.value = response.filter(connection => connection && connection.id)
+      } else {
+        console.error('Unexpected response format:', response)
+        serverConnections.value = []
+      }
+    } catch (err) {
+      console.error('Error fetching server connections:', err)
+      error.value = 'Failed to load server connections. Please try again.'
+    } finally {
+      loading.value = false
+    }
   }
-}
+
+  // Edit connection
+  const editConnection = connection => {
+    // Validate connection before proceeding
+    if (!connection || !connection.id) {
+      console.error('Cannot edit: Invalid connection or missing ID', connection)
+      return
+    }
+
+    editMode.value = true
+    connectionForm.value = {
+      id: connection.id,
+      name: connection.name || '',
+      host: connection.host || '',
+      username: connection.username || '',
+      password: '',
+      use_ssh_key: !!connection.use_ssh_key,
+      ssh_key: ''
+    }
+    showAddDialog.value = true
+  }
+
+  // Save connection
+  const saveConnection = async () => {
+    // Validate form data before proceeding
+    if (
+      !connectionForm.value.name ||
+      !connectionForm.value.host ||
+      !connectionForm.value.username
+    ) {
+      error.value = 'Please fill in all required fields.'
+      return
+    }
+
+    saving.value = true
+
+    try {
+      if (editMode.value) {
+        // Ensure we have a valid ID for updates
+        const id = connectionForm.value.id
+        if (!id) {
+          throw new Error('Missing connection ID for update')
+        }
+
+        // Create a copy of the form data without the ID
+        const formCopy = { ...connectionForm.value }
+        delete formCopy.id
+
+        // Only send password or ssh_key if they are provided
+        const dataToSend = { ...formCopy }
+        if (!dataToSend.password) delete dataToSend.password
+        if (!dataToSend.ssh_key) delete dataToSend.ssh_key
+
+        await $api.serverConnection.update(id, dataToSend)
+      } else {
+        await $api.serverConnection.create(connectionForm.value)
+      }
+
+      // Reset form and close dialog
+      closeAddDialog()
+
+      // Refresh server connections
+      await fetchServerConnections()
+    } catch (err) {
+      console.error('Error saving server connection:', err)
+      error.value = 'Failed to save server connection. Please try again.'
+    } finally {
+      saving.value = false
+    }
+  }
+
+  // Confirm delete
+  const confirmDelete = connection => {
+    // Only set connectionToDelete if connection is valid and has an id
+    if (connection && connection.id) {
+      connectionToDelete.value = connection
+      showDeleteDialog.value = true
+    } else {
+      console.error('Attempted to delete an invalid connection:', connection)
+    }
+  }
+
+  // Delete connection
+  const deleteConnection = async () => {
+    // Double-check that connectionToDelete is valid and has an id
+    if (!connectionToDelete.value || !connectionToDelete.value.id) {
+      console.error('Cannot delete: Invalid connection or missing ID')
+      showDeleteDialog.value = false
+      connectionToDelete.value = null
+      return
+    }
+
+    deleting.value = true
+
+    try {
+      await $api.serverConnection.delete(connectionToDelete.value.id)
+      showDeleteDialog.value = false
+      connectionToDelete.value = null
+
+      // Refresh server connections
+      await fetchServerConnections()
+    } catch (err) {
+      console.error('Error deleting server connection:', err)
+      error.value = 'Failed to delete server connection. Please try again.'
+    } finally {
+      deleting.value = false
+    }
+  }
+
+  // Close add dialog and reset form
+  const closeAddDialog = () => {
+    showAddDialog.value = false
+    editMode.value = false
+    error.value = null
+    connectionForm.value = {
+      name: '',
+      host: '',
+      username: '',
+      password: '',
+      use_ssh_key: false,
+      ssh_key: ''
+    }
+  }
+
+  // Redirect to login if not logged in and fetch server connections
+  onMounted(() => {
+    if (!isLoggedIn.value) {
+      navigateTo('/login')
+    } else {
+      fetchServerConnections()
+    }
+  })
+
+  // eslint-disable-next-line no-unused-vars
+  const logout = async () => {
+    try {
+      // Call the logout method from the auth plugin
+      await $auth.logout()
+      // Navigate to the login page
+      navigateTo('/login')
+    } catch (error) {
+      console.error('Logout error:', error)
+    }
+  }
 </script>
