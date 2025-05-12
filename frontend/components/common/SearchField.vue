@@ -1,12 +1,14 @@
 <template>
   <v-text-field
     :model-value="modelValue"
-    @update:model-value="$emit('update:modelValue', $event)"
-    prepend-icon="mdi-magnify"
-    label="Search"
-    single-line
-    hide-details
     class="mb-4"
+    density="compact"
+    hide-details
+    label="Search"
+    prepend-icon="mdi-magnify"
+    single-line
+    variant="underlined"
+    @update:model-value="$emit('update:modelValue', $event)"
   ></v-text-field>
 </template>
 

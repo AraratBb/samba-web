@@ -1,7 +1,12 @@
 <template>
   <v-app>
     <v-app-bar app color="primary" dark>
-      <v-app-bar-title>Samba Web</v-app-bar-title>
+      <v-app-bar-title>
+        <nuxt-link to="/" style="text-decoration: none; color: inherit; display: flex; align-items: center;">
+          <v-icon class="mr-2">mdi-server</v-icon>
+          Samba Management
+        </nuxt-link>
+      </v-app-bar-title>
       <v-spacer></v-spacer>
       <v-chip v-if="isLoggedIn && user" class="mr-3">
         <v-avatar left>
@@ -23,9 +28,6 @@
       </v-container>
     </v-main>
 
-    <v-footer app color="primary" dark>
-      <span>&copy; {{ new Date().getFullYear() }} Samba Web</span>
-    </v-footer>
   </v-app>
 </template>
 

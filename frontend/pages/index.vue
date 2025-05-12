@@ -4,7 +4,7 @@
       <v-col cols="12" md="10">
         <v-card class="mt-5">
           <v-card-title class="text-h4 d-flex align-center">
-            <span>Your Server Connections</span>
+            <span>Server Connections</span>
             <v-spacer></v-spacer>
             <v-btn color="primary" prepend-icon="mdi-plus" @click="showAddDialog = true">
               Add Server
@@ -27,33 +27,42 @@
               </p>
             </div>
 
-            <v-row v-else>
-              <template v-for="(connection, index) in serverConnections" :key="index">
-                <v-col v-if="connection && connection.id" cols="12" md="6" lg="4">
-                  <v-card variant="outlined" class="h-100">
-                    <v-card-title>{{ connection.name }}</v-card-title>
-                    <v-card-subtitle>{{ connection.host }}</v-card-subtitle>
-                    <v-card-text>
-                      <p><strong>Username:</strong> {{ connection.username }}</p>
-                      <p><strong>Authentication:</strong> {{ connection.use_ssh_key ? 'SSH Key' : 'Password' }}</p>
-                      <p><strong>Last Updated:</strong> {{ new Date(connection.updated_at).toLocaleString() }}</p>
-                    </v-card-text>
-                    <v-card-actions>
-                      <v-btn variant="text" color="primary" :to="`/server/${connection.id}`">
-                        Manage
-                      </v-btn>
-                      <v-spacer></v-spacer>
-                      <v-btn icon variant="text" @click="editConnection(connection)">
-                        <v-icon>mdi-pencil</v-icon>
-                      </v-btn>
-                      <v-btn icon variant="text" color="error" @click="confirmDelete(connection)">
-                        <v-icon>mdi-delete</v-icon>
-                      </v-btn>
-                    </v-card-actions>
-                  </v-card>
-                </v-col>
-              </template>
-            </v-row>
+            <div v-else>
+              <SearchField v-model="serverSearch" />
+
+              <v-data-table
+                :headers="serverHeaders"
+                :items="serverConnections"
+                :search="serverSearch"
+                class="elevation-0"
+                fixed-header
+                hide-default-footer
+                height="400px"
+                density="compact"
+                item-value="id"
+              >
+                <template v-slot:item.use_ssh_key="{ item }">
+                  {{ item.use_ssh_key ? 'SSH Key' : 'Password' }}
+                </template>
+                <template v-slot:item.updated_at="{ item }">
+                  {{ new Date(item.updated_at).toLocaleString() }}
+                </template>
+                <template v-slot:item.actions="{ item }">
+                  <v-btn variant="text" color="primary" size="small" :to="`/server/${item.id}`">
+                    Manage
+                  </v-btn>
+                  <v-btn icon variant="text" size="small" @click="editConnection(item)">
+                    <v-icon>mdi-pencil</v-icon>
+                  </v-btn>
+                  <v-btn icon variant="text" size="small" color="error" @click="confirmDelete(item)">
+                    <v-icon>mdi-delete</v-icon>
+                  </v-btn>
+                </template>
+                <template v-slot:no-data>
+                  <div class="text-center">No server connections found</div>
+                </template>
+              </v-data-table>
+            </div>
           </v-card-text>
         </v-card>
       </v-col>
@@ -144,6 +153,7 @@
 <script setup>
 import { useNuxtApp } from '#app';
 import { ref, computed, onMounted } from 'vue';
+import SearchField from '~/components/common/SearchField.vue';
 
 definePageMeta({
   layout: 'default'
@@ -159,6 +169,17 @@ const user = computed(() => $auth.state.user);
 const serverConnections = ref([]);
 const loading = ref(false);
 const error = ref(null);
+const serverSearch = ref('');
+
+// Table headers
+const serverHeaders = [
+  { title: 'Name', key: 'name' },
+  { title: 'Host', key: 'host' },
+  { title: 'Username', key: 'username' },
+  { title: 'Authentication', key: 'use_ssh_key' },
+  { title: 'Last Updated', key: 'updated_at' },
+  { title: 'Actions', key: 'actions', sortable: false }
+];
 
 // Form data
 const showAddDialog = ref(false);
