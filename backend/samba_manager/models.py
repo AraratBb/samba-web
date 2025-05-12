@@ -100,15 +100,15 @@ class SambaGroup(models.Model):
         return f"{self.name} on {self.server_connection.name}"
 
 
-class SambaDirectory(models.Model):
+class SambaShare(models.Model):
     """
-    Model for storing Samba directories created on the server.
+    Model for storing Samba shares created on the server.
     """
 
-    server_connection = models.ForeignKey(ServerConnection, on_delete=models.CASCADE, related_name="samba_directories")
+    server_connection = models.ForeignKey(ServerConnection, on_delete=models.CASCADE, related_name="samba_shares")
     path = models.CharField(max_length=255, help_text="Absolute path of the directory on the server")
     name = models.CharField(max_length=100, help_text="Share name for this directory")
-    description = models.TextField(blank=True, null=True, help_text="Description of the directory")
+    description = models.TextField(blank=True, null=True, help_text="Description of the share")
 
     # Permissions
     READ_ONLY = "RO"
@@ -122,27 +122,27 @@ class SambaDirectory(models.Model):
     ]
 
     default_permission = models.CharField(
-        max_length=2, choices=PERMISSION_CHOICES, default=READ_ONLY, help_text="Default permission for this directory"
+        max_length=2, choices=PERMISSION_CHOICES, default=READ_ONLY, help_text="Default permission for this share"
     )
 
     # Access control
-    is_public = models.BooleanField(default=False, help_text="Whether this directory is accessible to all users")
+    is_public = models.BooleanField(default=False, help_text="Whether this share is accessible to all users")
     allowed_users = models.ManyToManyField(
-        SambaUser, related_name="accessible_directories", blank=True, help_text="Users allowed to access this directory"
+        SambaUser, related_name="accessible_shares", blank=True, help_text="Users allowed to access this share"
     )
     allowed_groups = models.ManyToManyField(
         SambaGroup,
-        related_name="accessible_directories",
+        related_name="accessible_shares",
         blank=True,
-        help_text="Groups allowed to access this directory",
+        help_text="Groups allowed to access this share",
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Samba Directory"
-        verbose_name_plural = "Samba Directories"
+        verbose_name = "Samba Share"
+        verbose_name_plural = "Samba Shares"
         ordering = ["path"]
         unique_together = [["server_connection", "path"]]
 

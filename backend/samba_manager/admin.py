@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import SambaDirectory, SambaGroup, SambaUser, ServerConnection
+from .models import SambaGroup, SambaShare, SambaUser, ServerConnection
 
 # Register your models here.
 
@@ -80,8 +80,8 @@ class SambaGroupAdmin(admin.ModelAdmin):
     )
 
 
-@admin.register(SambaDirectory)
-class SambaDirectoryAdmin(admin.ModelAdmin):
+@admin.register(SambaShare)
+class SambaShareAdmin(admin.ModelAdmin):
     list_display = ("name", "path", "server_connection", "default_permission", "is_public", "created_at", "updated_at")
     list_filter = ("server_connection", "default_permission", "is_public")
     search_fields = ("name", "path", "server_connection__name")

@@ -6,7 +6,18 @@ const AUTH_TOKEN_URL = 'http://localhost:8000/api-token-auth/';
 
 // Helper function to handle API responses
 const handleResponse = async (response) => {
-  const data = await response.json();
+    // Check if response has content
+  const contentType = response.headers.get('content-type');
+
+  // If the response is 204 No Content or doesn't have a content-type header, return empty object
+  if (response.status === 204 || !contentType) {
+    return {};
+  }
+
+  // Only parse as JSON if the content type is JSON
+  const data = contentType && contentType.includes('application/json') 
+    ? await response.json() 
+    : {};
 
   if (!response.ok) {
     // If the response is not OK, throw an error with the response data
@@ -206,9 +217,9 @@ export const sambaService = {
     return handleResponse(response);
   },
 
-  // Get directories
-  async getDirectories(serverConnectionId) {
-    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/directories/`, {
+  // Get shares
+  async getShares(serverConnectionId) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/shares/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -256,7 +267,130 @@ export const sambaService = {
     });
 
     return handleResponse(response);
-  }
+  },
+
+  // Create a new user
+  async createUser(serverConnectionId, userData) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/users/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      },
+      body: JSON.stringify(userData)
+    });
+
+    return handleResponse(response);
+  },
+
+  // Update a user
+  async updateUser(serverConnectionId, username, userData) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/users/${username}/`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      },
+      body: JSON.stringify(userData)
+    });
+
+    return handleResponse(response);
+  },
+
+  // Delete a user
+  async deleteUser(serverConnectionId, username) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/users/${username}/`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  },
+
+  // Create a new group
+  async createGroup(serverConnectionId, groupData) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/groups/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      },
+      body: JSON.stringify(groupData)
+    });
+
+    return handleResponse(response);
+  },
+
+  // Update a group
+  async updateGroup(serverConnectionId, groupName, groupData) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/groups/${groupName}/`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      },
+      body: JSON.stringify(groupData)
+    });
+
+    return handleResponse(response);
+  },
+
+  // Delete a group
+  async deleteGroup(serverConnectionId, groupName) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/groups/${groupName}/`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  },
+
+  // Create a new directory
+  async createShare(serverConnectionId, shareData) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/shares/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      },
+      body: JSON.stringify(shareData)
+    });
+
+    return handleResponse(response);
+  },
+
+  // Update a share
+  async updateShare(serverConnectionId, sharePath, shareData) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/shares/${encodeURIComponent(sharePath)}/`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      },
+      body: JSON.stringify(shareData)
+    });
+
+    return handleResponse(response);
+  },
+
+  // Delete a directory
+  async deleteShare(serverConnectionId, sharePath) {
+    const response = await fetch(`${API_BASE_URL}/samba-service/${serverConnectionId}/shares/${encodeURIComponent(sharePath)}/`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authService.getAuthHeader()
+      }
+    });
+
+    return handleResponse(response);
+  },
 };
 
 // Export default API service

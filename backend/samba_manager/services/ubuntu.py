@@ -7,7 +7,7 @@ from typing import Optional
 
 from django.db import transaction
 
-from ..models import SambaDirectory, SambaGroup, SambaUser, ServerConnection
+from ..models import SambaGroup, SambaShare, SambaUser, ServerConnection
 from .base import SambaService
 from .exceptions import (
     CommandExecutionError,
@@ -516,30 +516,30 @@ class Ubuntu24SambaService(SambaService):
             return []
 
     @transaction.atomic
-    def create_directory(
+    def create_share(
         self,
         path: str,
         name: str,
         description: Optional[str] = None,
-        default_permission: str = SambaDirectory.READ_ONLY,
+        default_permission: str = SambaShare.READ_ONLY,
         is_public: bool = False,
         allowed_users: Optional[list[SambaUser]] = None,
         allowed_groups: Optional[list[SambaGroup]] = None,
-    ) -> SambaDirectory:
+    ) -> SambaShare:
         """
-        Create a Samba directory on the Ubuntu server.
+        Create a Samba share on the Ubuntu server.
 
         Args:
             path: The absolute path of the directory on the server.
             name: The share name for this directory.
-            description: Optional description for the directory.
-            default_permission: Default permission for the directory.
-            is_public: Whether the directory is accessible to all users.
-            allowed_users: List of users allowed to access the directory.
-            allowed_groups: List of groups allowed to access the directory.
+            description: Optional description for the share.
+            default_permission: Default permission for the share.
+            is_public: Whether the share is accessible to all users.
+            allowed_users: List of users allowed to access the share.
+            allowed_groups: List of groups allowed to access the share.
 
         Returns:
-            The created SambaDirectory model instance.
+            The created SambaShare model instance.
 
         Raises:
             DirectoryCreationError: If directory creation fails.
@@ -604,17 +604,17 @@ class Ubuntu24SambaService(SambaService):
                 logger.info("Share configuration for public directory: %s", share_config)
             else:
                 # Set read/write permissions based on default_permission
-                if default_permission == SambaDirectory.READ_ONLY:
+                if default_permission == SambaShare.READ_ONLY:
                     share_config += """
     read only = yes
     """
-                elif default_permission == SambaDirectory.READ_WRITE:
+                elif default_permission == SambaShare.READ_WRITE:
                     share_config += """
     read only = no
     create mask = 0770
     directory mask = 0770
     """
-                elif default_permission == SambaDirectory.FULL_ACCESS:
+                elif default_permission == SambaShare.FULL_ACCESS:
                     share_config += """
     read only = no
     create mask = 0770
@@ -652,8 +652,8 @@ class Ubuntu24SambaService(SambaService):
             if not restart_success:
                 logger.warning("Failed to restart Samba services after creating directory '%s', but continuing", path)
 
-            # Create the directory model instance
-            directory = SambaDirectory.objects.create(
+            # Create the share model instance
+            share = SambaShare.objects.create(
                 server_connection=self.server_connection,
                 path=path,
                 name=name,
@@ -664,13 +664,13 @@ class Ubuntu24SambaService(SambaService):
 
             # Add allowed users and groups
             if allowed_users:
-                directory.allowed_users.set(allowed_users)
+                share.allowed_users.set(allowed_users)
 
             if allowed_groups:
-                directory.allowed_groups.set(allowed_groups)
+                share.allowed_groups.set(allowed_groups)
 
-            logger.info("Successfully created Samba directory '%s' with share name '%s'", path, name)
-            return directory
+            logger.info("Successfully created Samba share '%s' with share name '%s'", path, name)
+            return share
 
         except CommandExecutionError as e:
             logger.error("Failed to create directory '%s': %s", path, str(e))
@@ -680,33 +680,33 @@ class Ubuntu24SambaService(SambaService):
             raise DirectoryCreationError(f"Unexpected error creating directory '{path}': {str(e)}") from e
 
     @transaction.atomic
-    def delete_directory(self, directory: SambaDirectory) -> None:
+    def delete_directory(self, share: SambaShare) -> None:
         """
-        Delete a Samba directory from the Ubuntu server.
+        Delete a Samba share from the Ubuntu server.
 
         Args:
-            directory: The SambaDirectory to delete.
+            share: The SambaShare to delete.
 
         Raises:
-            DirectoryDeletionError: If directory deletion fails.
+            DirectoryDeletionError: If share deletion fails.
         """
-        logger.info("Deleting Samba directory '%s' with share name '%s'", directory.path, directory.name)
+        logger.info("Deleting Samba share '%s' with share name '%s'", share.path, share.name)
 
         try:
             # Check if directory exists
             try:
-                _, stdout, _ = self.execute_command(f"sudo test -d {directory.path} && echo 'exists'")
+                _, stdout, _ = self.execute_command(f"sudo test -d {share.path} && echo 'exists'")
                 if "exists" in stdout:
                     # Remove directory from system
-                    logger.info("Removing directory '%s' from system", directory.path)
-                    self.execute_command(f"sudo rm -rf {directory.path}")
+                    logger.info("Removing directory '%s' from system", share.path)
+                    self.execute_command(f"sudo rm -rf {share.path}")
                 else:
-                    logger.warning("Directory '%s' does not exist in system", directory.path)
+                    logger.warning("Directory '%s' does not exist in system", share.path)
             except CommandExecutionError as e:
                 logger.warning("Error checking if directory exists: %s", e)
                 # Try to remove anyway
                 try:
-                    self.execute_command(f"sudo rm -rf {directory.path}")
+                    self.execute_command(f"sudo rm -rf {share.path}")
                 except Exception as e2:
                     logger.warning("Error removing directory: %s", e2)
 
@@ -714,128 +714,124 @@ class Ubuntu24SambaService(SambaService):
             try:
                 # Check if the share exists in smb.conf
                 _, stdout, _ = self.execute_command(
-                    f"sudo grep -q '\\[{directory.name}\\]' /etc/samba/smb.conf && echo 'exists'"
+                    f"sudo grep -q '\\[{share.name}\\]' /etc/samba/smb.conf && echo 'exists'"
                 )
                 if "exists" in stdout:
-                    logger.info("Removing share '%s' from Samba configuration", directory.name)
-                    self.execute_command(f"sudo sed -i '/\\[{directory.name}\\]/,/^$/d' /etc/samba/smb.conf")
+                    logger.info("Removing share '%s' from Samba configuration", share.name)
+                    self.execute_command(f"sudo sed -i '/\\[{share.name}\\]/,/^$/d' /etc/samba/smb.conf")
                 else:
-                    logger.warning("Share '%s' does not exist in Samba configuration", directory.name)
+                    logger.warning("Share '%s' does not exist in Samba configuration", share.name)
             except CommandExecutionError as e:
                 logger.warning("Error checking if share exists in smb.conf: %s", e)
                 # Try to remove anyway
                 try:
-                    self.execute_command(f"sudo sed -i '/\\[{directory.name}\\]/,/^$/d' /etc/samba/smb.conf")
+                    self.execute_command(f"sudo sed -i '/\\[{share.name}\\]/,/^$/d' /etc/samba/smb.conf")
                 except Exception as e2:
                     logger.warning("Error removing share from smb.conf: %s", e2)
 
             # Restart Samba services
             restart_success = self.restart_samba_services()
             if not restart_success:
-                logger.warning(
-                    "Failed to restart Samba services after deleting directory '%s', but continuing", directory.path
-                )
+                logger.warning("Failed to restart Samba services after deleting share '%s', but continuing", share.path)
 
             # Delete from database
-            directory.delete()
-            logger.info(
-                "Successfully deleted Samba directory '%s' with share name '%s'", directory.path, directory.name
-            )
+            share.delete()
+            logger.info("Successfully deleted Samba share '%s' with share name '%s'", share.path, share.name)
 
         except CommandExecutionError as e:
-            logger.error("Failed to delete directory '%s': %s", directory.path, str(e))
-            raise DirectoryDeletionError(f"Failed to delete directory '{directory.path}': {str(e)}") from e
+            logger.error("Failed to delete share '%s': %s", share.path, str(e))
+            raise DirectoryDeletionError(f"Failed to delete share '{share.path}': {str(e)}") from e
         except Exception as e:
-            logger.error("Unexpected error deleting directory '%s': %s", directory.path, str(e))
-            raise DirectoryDeletionError(f"Unexpected error deleting directory '{directory.path}': {str(e)}") from e
+            logger.error("Unexpected error deleting share '%s': %s", share.path, str(e))
+            raise DirectoryDeletionError(f"Unexpected error deleting share '{share.path}': {str(e)}") from e
 
     @transaction.atomic
     def modify_directory(
         self,
-        directory: SambaDirectory,
+        share: SambaShare,
         description: Optional[str] = None,
         default_permission: Optional[str] = None,
         is_public: Optional[bool] = None,
         allowed_users: Optional[list[SambaUser]] = None,
         allowed_groups: Optional[list[SambaGroup]] = None,
-    ) -> SambaDirectory:
+    ) -> SambaShare:
         """
-        Modify a Samba directory on the Ubuntu server.
+        Modify a Samba share on the Ubuntu server.
 
         Args:
-            directory: The SambaDirectory to modify.
-            description: Optional new description for the directory.
-            default_permission: Optional new default permission for the directory.
-            is_public: Optional new public status for the directory.
-            allowed_users: Optional new list of users allowed to access the directory.
-            allowed_groups: Optional new list of groups allowed to access the directory.
+            share: The SambaShare to modify.
+            description: Optional new description for the share.
+            default_permission: Optional new default permission for the share.
+            is_public: Optional new public status for the share.
+            allowed_users: Optional new list of users allowed to access the share.
+            allowed_groups: Optional new list of groups allowed to access the share.
 
         Returns:
-            The modified SambaDirectory model instance.
+            The modified SambaShare model instance.
 
         Raises:
-            DirectoryModificationError: If directory modification fails.
+            DirectoryModificationError: If share modification fails.
         """
-        logger.info("Modifying Samba directory '%s' with share name '%s'", directory.path, directory.name)
+        logger.info("Modifying Samba share '%s' with share name '%s'", share.path, share.name)
 
         try:
             # Check if directory exists
             try:
-                _, stdout, _ = self.execute_command(f"sudo test -d {directory.path} && echo 'exists'")
+                _, stdout, _ = self.execute_command(f"sudo test -d {share.path} && echo 'exists'")
                 if "exists" not in stdout:
-                    logger.error("Directory '%s' does not exist", directory.path)
-                    raise DirectoryModificationError(f"Directory '{directory.path}' does not exist")
+                    logger.error("Directory '%s' does not exist", share.path)
+                    raise DirectoryModificationError(f"Directory '{share.path}' does not exist")
             except CommandExecutionError as e:
                 logger.error("Error checking if directory exists: %s", e)
                 raise DirectoryModificationError(f"Error checking if directory exists: {str(e)}") from e
 
             # Update the model with new values if provided
             if description is not None:
-                directory.description = description
+                share.description = description
 
             if default_permission is not None:
-                directory.default_permission = default_permission
+                share.default_permission = default_permission
 
             if is_public is not None:
-                directory.is_public = is_public
+                share.is_public = is_public
 
                 # Update permissions based on public status
                 if is_public:
-                    logger.info("Setting public permissions for directory '%s'", directory.path)
-                    self.execute_command(f"sudo chmod 0777 {directory.path}")
+                    logger.info("Setting public permissions for directory '%s'", share.path)
+                    self.execute_command(f"sudo chmod 0777 {share.path}")
                 else:
-                    logger.info("Setting restricted permissions for directory '%s'", directory.path)
-                    self.execute_command(f"sudo chmod 0770 {directory.path}")
+                    logger.info("Setting restricted permissions for directory '%s'", share.path)
+                    self.execute_command(f"sudo chmod 0770 {share.path}")
 
                     # Set ownership if allowed_groups is provided
                     if allowed_groups and len(allowed_groups) > 0:
                         primary_group = allowed_groups[0].name
-                        logger.info("Setting ownership of directory '%s' to root:%s", directory.path, primary_group)
-                        self.execute_command(f"sudo chown root:{primary_group} {directory.path}")
+                        logger.info("Setting ownership of directory '%s' to root:%s", share.path, primary_group)
+                        self.execute_command(f"sudo chown root:{primary_group} {share.path}")
 
             # Update allowed users if provided
             if allowed_users is not None:
-                directory.allowed_users.set(allowed_users)
+                share.allowed_users.set(allowed_users)
 
             # Update allowed groups if provided
             if allowed_groups is not None:
-                directory.allowed_groups.set(allowed_groups)
+                share.allowed_groups.set(allowed_groups)
 
             # Save the model
-            directory.save()
+            share.save()
 
             # Update the Samba configuration
-            logger.info("Updating share '%s' in Samba configuration", directory.name)
+            logger.info("Updating share '%s' in Samba configuration", share.name)
 
             # Create a temporary file with the share configuration
             share_config = f"""
-[{directory.name}]
-    path = {directory.path}
-    comment = {directory.description or directory.name}
+[{share.name}]
+    path = {share.path}
+    comment = {share.description or share.name}
     browseable = yes
     """
 
-            if directory.is_public:
+            if share.is_public:
                 share_config += """
     guest ok = yes
     read only = no
@@ -844,17 +840,17 @@ class Ubuntu24SambaService(SambaService):
     """
             else:
                 # Set read/write permissions based on default_permission
-                if directory.default_permission == SambaDirectory.READ_ONLY:
+                if share.default_permission == SambaShare.READ_ONLY:
                     share_config += """
     read only = yes
     """
-                elif directory.default_permission == SambaDirectory.READ_WRITE:
+                elif share.default_permission == SambaShare.READ_WRITE:
                     share_config += """
     read only = no
     create mask = 0770
     directory mask = 0770
     """
-                elif directory.default_permission == SambaDirectory.FULL_ACCESS:
+                elif share.default_permission == SambaShare.FULL_ACCESS:
                     share_config += """
     read only = no
     create mask = 0770
@@ -863,11 +859,11 @@ class Ubuntu24SambaService(SambaService):
 
                 # Add user/group restrictions
                 valid_users = []
-                allowed_users_list = list(directory.allowed_users.all())
+                allowed_users_list = list(share.allowed_users.all())
                 if allowed_users_list:
                     valid_users.extend([user.username for user in allowed_users_list])
 
-                allowed_groups_list = list(directory.allowed_groups.all())
+                allowed_groups_list = list(share.allowed_groups.all())
                 if allowed_groups_list:
                     valid_users.extend([f"@{group.name}" for group in allowed_groups_list])
 
@@ -878,12 +874,12 @@ class Ubuntu24SambaService(SambaService):
 
             # Remove the old share configuration
             try:
-                self.execute_command(f"sudo sed -i '/\\[{directory.name}\\]/,/^$/d' /etc/samba/smb.conf")
+                self.execute_command(f"sudo sed -i '/\\[{share.name}\\]/,/^$/d' /etc/samba/smb.conf")
             except CommandExecutionError as e:
                 logger.warning("Error removing old share configuration: %s", e)
 
             # Write the new configuration to a temporary file
-            temp_file = f"/tmp/smb_share_{directory.name}"
+            temp_file = f"/tmp/smb_share_{share.name}"
             self.execute_command(f"echo '{share_config}' > {temp_file}")
 
             # Append the configuration to smb.conf
@@ -899,97 +895,93 @@ class Ubuntu24SambaService(SambaService):
             restart_success = self.restart_samba_services()
             if not restart_success:
                 logger.warning(
-                    "Failed to restart Samba services after modifying directory '%s', but continuing", directory.path
+                    "Failed to restart Samba services after modifying share '%s', but continuing", share.path
                 )
 
-            logger.info(
-                "Successfully modified Samba directory '%s' with share name '%s'", directory.path, directory.name
-            )
-            return directory
+            logger.info("Successfully modified Samba share '%s' with share name '%s'", share.path, share.name)
+            return share
 
         except CommandExecutionError as e:
-            logger.error("Failed to modify directory '%s': %s", directory.path, str(e))
-            raise DirectoryModificationError(f"Failed to modify directory '{directory.path}': {str(e)}") from e
+            logger.error("Failed to modify share '%s': %s", share.path, str(e))
+            raise DirectoryModificationError(f"Failed to modify share '{share.path}': {str(e)}") from e
         except Exception as e:
-            logger.error("Unexpected error modifying directory '%s': %s", directory.path, str(e))
-            raise DirectoryModificationError(
-                f"Unexpected error modifying directory '{directory.path}': {str(e)}"
-            ) from e
+            logger.error("Unexpected error modifying share '%s': %s", share.path, str(e))
+            raise DirectoryModificationError(f"Unexpected error modifying share '{share.path}': {str(e)}") from e
 
-    def get_directories(self) -> list[SambaDirectory]:
+    def get_shares(self) -> list[SambaShare]:
         """
-        Get a list of all Samba directories on the server.
+        Get a list of all Samba shares on the server.
 
         Returns:
-            A list of SambaDirectory model instances.
+            A list of SambaShare model instances.
         """
-        logger.info("Getting list of Samba directories")
+        logger.info("Getting list of Samba shares")
 
         try:
-            # Get directories from database
-            directories = SambaDirectory.objects.filter(server_connection=self.server_connection)
-            logger.info("Found %d Samba directories in database", len(directories))
-            return list(directories)
+            # Get shares from database
+            shares = SambaShare.objects.filter(server_connection=self.server_connection)
+            logger.info("Found %d Samba shares in database", len(shares))
+            return list(shares)
         except Exception as e:
-            logger.error("Error getting Samba directories: %s", str(e))
+            logger.error("Error getting Samba shares: %s", str(e))
             return []
 
-    def get_directory_details(self, directory: SambaDirectory) -> dict:
+    def get_directory_details(self, share: SambaShare) -> dict:
         """
-        Get detailed information about a Samba directory.
+        Get detailed information about a Samba share.
 
         Args:
-            directory: The SambaDirectory to get details for.
+            share: The SambaShare to get details for.
 
         Returns:
-            A dictionary containing detailed information about the directory.
+            A dictionary containing detailed information about the share.
 
         Raises:
-            DirectoryModificationError: If getting directory details fails.
+            DirectoryModificationError: If getting share details fails.
         """
-        logger.info("Getting details for Samba directory '%s' with share name '%s'", directory.path, directory.name)
+        logger.info("Getting details for Samba share '%s' with share name '%s'", share.path, share.name)
 
         try:
             details = {
-                "path": directory.path,
-                "name": directory.name,
-                "description": directory.description,
-                "default_permission": directory.default_permission,
-                "is_public": directory.is_public,
-                "allowed_users": list(directory.allowed_users.all()),
-                "allowed_groups": list(directory.allowed_groups.all()),
-                "created_at": directory.created_at,
-                "updated_at": directory.updated_at,
+                "path": share.path,
+                "name": share.name,
+                "description": share.description,
+                "default_permission": share.default_permission,
+                "is_public": share.is_public,
+                "allowed_users": list(share.allowed_users.all()),
+                "allowed_groups": list(share.allowed_groups.all()),
+                "created_at": share.created_at,
+                "updated_at": share.updated_at,
             }
 
             # Get additional information from the system
             try:
                 # Get directory size
-                _, stdout, _ = self.execute_command(f"sudo du -sh {directory.path} | cut -f1")
+                _, stdout, _ = self.execute_command(f"sudo du -sh {share.path} | cut -f1")
                 details["size"] = stdout.strip()
 
                 # Get directory permissions
-                _, stdout, _ = self.execute_command(f"sudo stat -c '%a' {directory.path}")
+                _, stdout, _ = self.execute_command(f"sudo stat -c '%a' {share.path}")
                 details["permissions"] = stdout.strip()
 
                 # Get directory owner and group
-                _, stdout, _ = self.execute_command(f"sudo stat -c '%U:%G' {directory.path}")
+                _, stdout, _ = self.execute_command(f"sudo stat -c '%U:%G' {share.path}")
                 owner, group = stdout.strip().split(":")
                 details["owner"] = owner
                 details["group"] = group
 
                 # Get share configuration from smb.conf
-                _, stdout, _ = self.execute_command(f"sudo grep -A 10 '\\[{directory.name}\\]' /etc/samba/smb.conf")
+                _, stdout, _ = self.execute_command(f"sudo grep -A 10 '\\[{share.name}\\]' /etc/samba/smb.conf")
                 details["smb_config"] = stdout.strip()
             except CommandExecutionError as e:
-                logger.warning("Error getting additional directory details: %s", e)
+                logger.warning("Error getting additional share details: %s", e)
 
-            logger.info("Successfully got details for Samba directory '%s'", directory.path)
+            logger.info("Successfully got details for Samba share '%s'", share.path)
             return details
 
         except Exception as e:
-            logger.error("Error getting details for directory '%s': %s", directory.path, str(e))
-            raise DirectoryModificationError(f"Error getting details for directory '{directory.path}': {str(e)}") from e
+            logger.error("Error getting details for share '%s': %s", share.path, str(e))
+            raise DirectoryModificationError(f"Error getting details for share '{share.path}': {str(e)}") from e
 
     def get_service_status(self) -> dict:
         """
@@ -1236,7 +1228,7 @@ class Ubuntu24SambaService(SambaService):
 
             # Get disk usage for Samba directories
             try:
-                directories = self.get_directories()
+                directories = self.get_shares()
 
                 for directory in directories:
                     try:

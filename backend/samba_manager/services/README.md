@@ -37,11 +37,11 @@ with samba_service as service:
     service.add_user_to_group(user, group)
 
     # Create a directory with specific permissions
-    directory = service.create_directory(
+    directory = service.create_share(
         path="/srv/samba/projects",
         name="projects",
         description="Project files",
-        default_permission=SambaDirectory.READ_WRITE,
+        default_permission=SambaShare.READ_WRITE,
         is_public=False,
         allowed_users=[user],
         allowed_groups=[group]

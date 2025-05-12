@@ -11,7 +11,7 @@ import string
 
 import pytest
 
-from samba_manager.models import SambaDirectory
+from samba_manager.models import SambaShare
 from samba_manager.services import Ubuntu24SambaService
 from samba_manager.services.exceptions import (
     CommandExecutionError,
@@ -300,11 +300,11 @@ class TestUbuntu24SambaService:
         name = f"test_{random_string()}"
         description = "Test directory for integration tests"
 
-        directory = self.service.create_directory(
+        directory = self.service.create_share(
             path=path,
             name=name,
             description=description,
-            default_permission=SambaDirectory.READ_WRITE,
+            default_permission=SambaShare.READ_WRITE,
             is_public=False,
             allowed_users=[user],
             allowed_groups=[group],
@@ -315,7 +315,7 @@ class TestUbuntu24SambaService:
         assert directory.path == path
         assert directory.name == name
         assert directory.description == description
-        assert directory.default_permission == SambaDirectory.READ_WRITE
+        assert directory.default_permission == SambaShare.READ_WRITE
         assert directory.is_public is False
 
         # Verify the directory exists on the server
@@ -341,7 +341,7 @@ class TestUbuntu24SambaService:
         path = f"/srv/samba/public_test_{random_string()}"
         name = f"public_test_{random_string()}"
 
-        directory = self.service.create_directory(
+        directory = self.service.create_share(
             path=path,
             name=name,
             description="Public test directory",
@@ -631,7 +631,7 @@ class TestUbuntu24SambaService:
         name = f"test_{random_string()}"
 
         # Create the directory
-        directory = self.service.create_directory(
+        directory = self.service.create_share(
             path=path,
             name=name,
             description="Test directory for deletion",
@@ -674,18 +674,18 @@ class TestUbuntu24SambaService:
         self.created_groups.append(group)
 
         # Create the directory
-        directory = self.service.create_directory(
+        directory = self.service.create_share(
             path=path,
             name=name,
             description="Test directory for modification",
-            default_permission=SambaDirectory.READ_ONLY,
+            default_permission=SambaShare.READ_ONLY,
             is_public=False,
         )
         self.created_directories.append(directory)
 
         # Modify the directory
         new_description = "Modified test directory"
-        new_permission = SambaDirectory.READ_WRITE
+        new_permission = SambaShare.READ_WRITE
 
         modified_directory = self.service.modify_directory(
             directory,
@@ -720,7 +720,7 @@ class TestUbuntu24SambaService:
         directories = []
 
         for i in range(3):
-            directory = self.service.create_directory(
+            directory = self.service.create_share(
                 path=paths[i],
                 name=names[i],
                 description=f"Test directory {i}",
@@ -730,7 +730,7 @@ class TestUbuntu24SambaService:
             self.created_directories.append(directory)
 
         # Get the list of directories
-        directory_list = self.service.get_directories()
+        directory_list = self.service.get_shares()
 
         # Verify all created directories are in the list
         for directory in directories:
@@ -752,11 +752,11 @@ class TestUbuntu24SambaService:
         self.created_groups.append(group)
 
         # Create the directory
-        directory = self.service.create_directory(
+        directory = self.service.create_share(
             path=path,
             name=name,
             description="Test directory for details",
-            default_permission=SambaDirectory.READ_WRITE,
+            default_permission=SambaShare.READ_WRITE,
             is_public=False,
             allowed_users=[user],
             allowed_groups=[group],
@@ -770,7 +770,7 @@ class TestUbuntu24SambaService:
         assert details["path"] == path
         assert details["name"] == name
         assert details["description"] == "Test directory for details"
-        assert details["default_permission"] == SambaDirectory.READ_WRITE
+        assert details["default_permission"] == SambaShare.READ_WRITE
         assert details["is_public"] is False
         assert user in details["allowed_users"]
         assert group in details["allowed_groups"]

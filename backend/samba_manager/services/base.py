@@ -8,7 +8,7 @@ from typing import Optional
 
 import paramiko  # Note: This requires 'paramiko' to be installed
 
-from ..models import SambaDirectory, SambaGroup, SambaUser, ServerConnection
+from ..models import SambaGroup, SambaShare, SambaUser, ServerConnection
 from .exceptions import (
     AuthenticationError,
     CommandExecutionError,
@@ -265,16 +265,16 @@ class SambaService(ABC):
         pass
 
     @abstractmethod
-    def create_directory(
+    def create_share(
         self,
         path: str,
         name: str,
         description: Optional[str] = None,
-        default_permission: str = SambaDirectory.READ_ONLY,
+        default_permission: str = SambaShare.READ_ONLY,
         is_public: bool = False,
         allowed_users: Optional[list[SambaUser]] = None,
         allowed_groups: Optional[list[SambaGroup]] = None,
-    ) -> SambaDirectory:
+    ) -> SambaShare:
         """
         Create a Samba directory on the server.
 
@@ -288,6 +288,6 @@ class SambaService(ABC):
             allowed_groups: List of groups allowed to access the directory.
 
         Returns:
-            The created SambaDirectory model instance.
+            The created SambaShare model instance.
         """
         pass

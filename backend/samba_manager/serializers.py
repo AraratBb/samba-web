@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from .models import SambaDirectory, SambaGroup, SambaUser, ServerConnection
+from .models import SambaGroup, SambaShare, SambaUser, ServerConnection
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -60,6 +60,10 @@ class SambaUserSerializer(serializers.ModelSerializer):
 class SambaGroupSerializer(serializers.ModelSerializer):
     server_connection_name = serializers.ReadOnlyField(source="server_connection.name")
     members = serializers.PrimaryKeyRelatedField(many=True, queryset=SambaUser.objects.all(), required=False)
+    member_usernames = serializers.SerializerMethodField()
+
+    def get_member_usernames(self, obj):
+        return [member.username for member in obj.members.all()]
 
     class Meta:
         model = SambaGroup
@@ -70,19 +74,20 @@ class SambaGroupSerializer(serializers.ModelSerializer):
             "name",
             "description",
             "members",
+            "member_usernames",
             "created_at",
             "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
 
 
-class SambaDirectorySerializer(serializers.ModelSerializer):
+class SambaShareSerializer(serializers.ModelSerializer):
     server_connection_name = serializers.ReadOnlyField(source="server_connection.name")
     allowed_users = serializers.PrimaryKeyRelatedField(many=True, queryset=SambaUser.objects.all(), required=False)
     allowed_groups = serializers.PrimaryKeyRelatedField(many=True, queryset=SambaGroup.objects.all(), required=False)
 
     class Meta:
-        model = SambaDirectory
+        model = SambaShare
         fields = [
             "id",
             "server_connection",
