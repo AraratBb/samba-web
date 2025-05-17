@@ -8,7 +8,7 @@ from typing import Optional
 from ..models import ServerConnection
 from .base import SambaService
 from .exceptions import SambaServiceException
-from .ubuntu import Ubuntu24SambaService
+from .ubuntu_facade import Ubuntu24SambaService
 
 logger = logging.getLogger(__name__)
 

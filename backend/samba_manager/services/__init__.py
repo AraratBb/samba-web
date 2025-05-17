@@ -23,11 +23,9 @@ from .exceptions import (
     UserModificationError,
 )
 from .factory import UnsupportedDistributionError, get_samba_service
-from .ubuntu import Ubuntu24SambaService
 
 __all__ = [
     "SambaService",
-    "Ubuntu24SambaService",
     "get_samba_service",
     "SambaServiceException",
     "ConnectionException",

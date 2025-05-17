@@ -164,7 +164,7 @@ logging.getLogger('samba_manager').setLevel(logging.DEBUG)
 The module follows a layered architecture:
 
 1. **Base Service**: `SambaService` is an abstract base class that defines the interface and common functionality.
-2. **Distribution-Specific Services**: Concrete implementations like `Ubuntu24SambaService` provide distribution-specific implementations.
+2. **Distribution-Specific Services**: Concrete implementations like `Ubuntu24SambaService` (which is now a facade that delegates to specialized service classes) provide distribution-specific implementations.
 3. **Factory**: `get_samba_service` function creates the appropriate service based on the server distribution.
 4. **Exceptions**: A hierarchy of custom exceptions for different error scenarios.
 
@@ -228,7 +228,7 @@ class CentOSSambaService(SambaService):
 
 # In factory.py
 service_map = {
-    "ubuntu24": Ubuntu24SambaService,
+    "ubuntu24": Ubuntu24SambaService,  # Facade implementation
     "centos8": CentOSSambaService,
     # ...
 }

@@ -1,101 +1,127 @@
-"""
-Pytest configuration for integration tests with Vagrant.
-
-This module provides fixtures for setting up and tearing down the Vagrant environment
-for integration testing of the Ubuntu24SambaService class.
-"""
-
 import logging
-import subprocess
-import time
-from pathlib import Path
+import os
 
 import pytest
-from django.conf import settings
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 
 from samba_manager.models import ServerConnection
+from samba_manager.services.ubuntu_facade import Ubuntu24SambaService
+
+User = get_user_model()
 
 logger = logging.getLogger(__name__)
 
-# Constants for Vagrant VM
-VAGRANT_DIR = Path(settings.BASE_DIR).parent / "infra" / "samba"
-# VM_IP = "127.0.0.1"
-# VM_SSH_PORT = 2222
-VM_IP = "192.168.56.101"
-VM_SSH_PORT = 22
-VM_USERNAME = "vagrant"
-VM_PASSWORD = "vagrant"
 
-
-@pytest.fixture(scope="session")
-def vagrant_up():
+def get_test_server_connection():
     """
-    Start the Vagrant VM for integration testing.
+    Get the test server connection details from environment variables.
 
-    This fixture is session-scoped, so the VM will be started once
-    for the entire test session.
+    Returns:
+        dict: A dictionary containing the server connection details.
     """
-    logger.info("Starting Vagrant VM for integration tests")
+    # Default values for local Vagrant VM
+    host = os.environ.get("TEST_SAMBA_HOST", "192.168.56.101")
+    username = os.environ.get("TEST_SAMBA_USERNAME", "vagrant")
+    password = os.environ.get("TEST_SAMBA_PASSWORD", "vagrant")
 
-    # Check if VM is already running
-    result = subprocess.run(
-        ["vagrant", "status"],
-        cwd=VAGRANT_DIR,
-        capture_output=True,
-        text=True,
-    )
-
-    if "running" not in result.stdout:
-        # Start the VM
-        logger.info("Vagrant VM not running, starting it now")
-        subprocess.run(
-            ["vagrant", "up"],
-            cwd=VAGRANT_DIR,
-            check=True,
-        )
-
-        # Wait for VM to be fully booted and services to start
-        logger.info("Waiting for Vagrant VM to fully boot")
-        time.sleep(10)
-    else:
-        logger.info("Vagrant VM is already running")
-
-    # Yield control back to the tests
-    yield
-
-    # Don't destroy the VM after tests to save time for future test runs
-    # If you want to destroy it, uncomment the following lines:
-    # logger.info("Destroying Vagrant VM")
-    # subprocess.run(
-    #     ["vagrant", "destroy", "-f"],
-    #     cwd=VAGRANT_DIR,
-    #     check=True,
-    # )
+    return {
+        "name": "Test Server",
+        "host": host,
+        "username": username,
+        "password": password,
+        "use_ssh_key": False,
+        "distribution": ServerConnection.UBUNTU_24_04,
+    }
 
 
 @pytest.fixture
-def server_connection(vagrant_up):
+def test_user():
     """
-    Create a ServerConnection instance for the Vagrant VM.
+    Fixture that creates a test user for testing.
 
-    This fixture depends on the vagrant_up fixture to ensure the VM is running.
+    Returns:
+        User: A User instance.
     """
-    logger.info("Creating ServerConnection for Vagrant VM")
+    user = User.objects.create_user(username="testuser", email="testuser@example.com", password="testpassword")
 
-    user = User.objects.create(username="test_user")
+    yield user
 
-    # Create a ServerConnection instance for testing
-    connection = ServerConnection.objects.create(
-        user=user,
-        name="Vagrant Test VM",
-        host=f"{VM_IP}:{VM_SSH_PORT}",
-        username=VM_USERNAME,
-        password=VM_PASSWORD,
-        use_ssh_key=False,
-    )
+    # Clean up
+    user.delete()
+
+
+@pytest.fixture
+def server_connection(test_user):
+    """
+    Fixture that creates a ServerConnection instance for testing.
+
+    Args:
+        test_user: The test user fixture.
+
+    Returns:
+        ServerConnection: A ServerConnection instance.
+    """
+    connection_data = get_test_server_connection()
+
+    # Create the server connection with the test user
+    connection = ServerConnection.objects.create(user=test_user, **connection_data)
 
     yield connection
 
-    # Clean up the connection after the test
+    # Clean up
     connection.delete()
+
+
+@pytest.fixture
+def samba_service(server_connection):
+    """
+    Fixture that creates a Ubuntu24SambaService instance for testing.
+
+    Args:
+        server_connection: The ServerConnection fixture.
+
+    Returns:
+        Ubuntu24SambaService: A Ubuntu24SambaService instance.
+    """
+    service = Ubuntu24SambaService(server_connection)
+
+    # Connect to the server
+    service.connect()
+
+    yield service
+
+    # Clean up any resources created during tests
+    try:
+        # Get all users created during tests
+        users = service.get_users()
+        for user in users:
+            if user.username.startswith("test_"):
+                service.delete_user(user)
+
+        # Get all groups created during tests
+        groups = service.get_groups()
+        for group in groups:
+            if group.name.startswith("test_"):
+                service.delete_group(group)
+
+        # Get all shares created during tests
+        shares = service.get_shares()
+        for share in shares:
+            if share.name.startswith("test_"):
+                service.delete_directory(share)
+    except Exception as e:
+        logger.warning("Error during test cleanup: %s", str(e))
+
+    # Disconnect from the server
+    service.disconnect()
+
+
+@pytest.fixture
+def test_prefix():
+    """
+    Fixture that returns a unique prefix for test resources.
+
+    Returns:
+        str: A unique prefix for test resources.
+    """
+    return "test_" + os.urandom(4).hex()

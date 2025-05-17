@@ -12,9 +12,10 @@
           />
           <v-text-field
             v-model="shareData.path"
-            label="Path"
             :disabled="mode === 'edit'"
             :rules="mode === 'add' ? [v => !!v || 'Path is required'] : []"
+            hint="/srv/samba/share-name"
+            label="Path"
           />
           <v-text-field v-model="shareData.description" label="Description" />
           <v-select

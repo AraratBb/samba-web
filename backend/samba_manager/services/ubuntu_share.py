@@ -68,7 +68,7 @@ class UbuntuShareService(ShareService):
                 self.samba_service.execute_command(f"sudo mkdir -p {path}")
 
             # Set directory permissions
-            self.samba_service.execute_command(f"sudo chmod 770 {path}")
+            self.samba_service.execute_command(f"sudo chmod 777 {path}")  # Set to 777 for simplicity, adjust as needed
 
             # Create share in smb.conf
             self._update_smb_conf_for_share(
