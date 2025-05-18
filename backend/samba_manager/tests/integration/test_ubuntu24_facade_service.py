@@ -104,7 +104,7 @@ def test_share_operations(samba_service, test_prefix):
     path = f"/tmp/{test_prefix}_share"
     name = f"{test_prefix}_share"
     description = "Test share for integration tests"
-    default_permission = SambaShare.READ_WRITE
+    default_permission = SambaShare.Permission.READ_WRITE
     is_public = True
 
     # Create the directory on the server
@@ -131,7 +131,7 @@ def test_share_operations(samba_service, test_prefix):
 
     # Modify the share
     new_description = "Modified test share description"
-    new_default_permission = SambaShare.READ_ONLY
+    new_default_permission = SambaShare.Permission.READ_ONLY
     new_is_public = False
 
     # Create a test user and group to add to the share

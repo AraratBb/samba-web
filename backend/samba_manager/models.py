@@ -105,24 +105,22 @@ class SambaShare(models.Model):
     Model for storing Samba shares created on the server.
     """
 
+    # Permissions
+    class Permission(models.TextChoices):
+        READ_ONLY = "RO", "Read Only"
+        READ_WRITE = "RW", "Read Write"
+        FULL_ACCESS = "FA", "Full Access"
+
     server_connection = models.ForeignKey(ServerConnection, on_delete=models.CASCADE, related_name="samba_shares")
     path = models.CharField(max_length=255, help_text="Absolute path of the directory on the server")
     name = models.CharField(max_length=100, help_text="Share name for this directory")
     description = models.TextField(blank=True, null=True, help_text="Description of the share")
 
-    # Permissions
-    READ_ONLY = "RO"
-    READ_WRITE = "RW"
-    FULL_ACCESS = "FA"
-
-    PERMISSION_CHOICES = [
-        (READ_ONLY, "Read Only"),
-        (READ_WRITE, "Read Write"),
-        (FULL_ACCESS, "Full Access"),
-    ]
-
     default_permission = models.CharField(
-        max_length=2, choices=PERMISSION_CHOICES, default=READ_ONLY, help_text="Default permission for this share"
+        max_length=2,
+        choices=Permission.choices,
+        default=Permission.READ_ONLY,
+        help_text="Default permission for this share",
     )
 
     # Access control

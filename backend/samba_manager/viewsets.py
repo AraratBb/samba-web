@@ -350,7 +350,7 @@ class SambaShareViewSet(BaseSambaViewSet):
         path = request.data.get("path")
         name = request.data.get("name")
         description = request.data.get("description")
-        default_permission = request.data.get("default_permission", SambaShare.READ_ONLY)
+        default_permission = request.data.get("default_permission", SambaShare.Permission.READ_ONLY)
         is_public = request.data.get("is_public", False)
         allowed_users_ids = request.data.get("allowed_users", [])
         allowed_groups_ids = request.data.get("allowed_groups", [])

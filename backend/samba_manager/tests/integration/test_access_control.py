@@ -22,7 +22,7 @@ def test_share_access_permissions(samba_service, test_prefix):
     share = samba_service.create_share(
         path,
         f"{test_prefix}_restricted",
-        default_permission=SambaShare.READ_WRITE,
+        default_permission=SambaShare.Permission.READ_WRITE,
         is_public=False,
         allowed_users=[user1],
     )
@@ -69,7 +69,7 @@ def test_group_access_permissions(samba_service, test_prefix):
     share = samba_service.create_share(
         path,
         f"{test_prefix}_group_share",
-        default_permission=SambaShare.READ_WRITE,
+        default_permission=SambaShare.Permission.READ_WRITE,
         is_public=False,
         allowed_groups=[group],
     )
@@ -104,7 +104,7 @@ def test_permission_levels(samba_service, test_prefix):
     ro_share = samba_service.create_share(
         ro_path,
         f"{test_prefix}_readonly",
-        default_permission=SambaShare.READ_ONLY,
+        default_permission=SambaShare.Permission.READ_ONLY,
         is_public=False,
         allowed_users=[user],
     )
@@ -116,14 +116,14 @@ def test_permission_levels(samba_service, test_prefix):
     rw_share = samba_service.create_share(
         rw_path,
         f"{test_prefix}_readwrite",
-        default_permission=SambaShare.READ_WRITE,
+        default_permission=SambaShare.Permission.READ_WRITE,
         is_public=False,
         allowed_users=[user],
     )
 
     # Verify the permissions are set correctly
-    assert ro_share.default_permission == SambaShare.READ_ONLY
-    assert rw_share.default_permission == SambaShare.READ_WRITE
+    assert ro_share.default_permission == SambaShare.Permission.READ_ONLY
+    assert rw_share.default_permission == SambaShare.Permission.READ_WRITE
 
     # Create test files in both shares
     ro_file = f"{ro_path}/test_file.txt"
@@ -157,7 +157,7 @@ def test_public_vs_private_shares(samba_service, test_prefix):
     samba_service.execute_command(f"sudo mkdir -p {public_path}")
 
     public_share = samba_service.create_share(
-        public_path, f"{test_prefix}_public", default_permission=SambaShare.READ_ONLY, is_public=True
+        public_path, f"{test_prefix}_public", default_permission=SambaShare.Permission.READ_ONLY, is_public=True
     )
 
     # Create a private shared folder
@@ -167,7 +167,7 @@ def test_public_vs_private_shares(samba_service, test_prefix):
     private_share = samba_service.create_share(
         private_path,
         f"{test_prefix}_private",
-        default_permission=SambaShare.READ_ONLY,
+        default_permission=SambaShare.Permission.READ_ONLY,
         is_public=False,
         allowed_users=[user],
     )
@@ -214,7 +214,7 @@ def test_modifying_share_permissions(samba_service, test_prefix):
     share = samba_service.create_share(
         path,
         f"{test_prefix}_mod_share",
-        default_permission=SambaShare.READ_ONLY,
+        default_permission=SambaShare.Permission.READ_ONLY,
         is_public=False,
         allowed_users=[user1],
     )
@@ -222,13 +222,13 @@ def test_modifying_share_permissions(samba_service, test_prefix):
     # Verify initial permissions
     assert user1 in share.allowed_users.all()
     assert user2 not in share.allowed_users.all()
-    assert share.default_permission == SambaShare.READ_ONLY
+    assert share.default_permission == SambaShare.Permission.READ_ONLY
     assert share.is_public is False
 
     # Modify the share to be read-write, public, and add user2 and the group
     samba_service.modify_directory(
         share,
-        default_permission=SambaShare.READ_WRITE,
+        default_permission=SambaShare.Permission.READ_WRITE,
         is_public=True,
         allowed_users=[user1, user2],
         allowed_groups=[group],
@@ -241,7 +241,7 @@ def test_modifying_share_permissions(samba_service, test_prefix):
     assert user1 in share.allowed_users.all()
     assert user2 in share.allowed_users.all()
     assert group in share.allowed_groups.all()
-    assert share.default_permission == SambaShare.READ_WRITE
+    assert share.default_permission == SambaShare.Permission.READ_WRITE
     assert share.is_public is True
 
     # Clean up
@@ -270,7 +270,7 @@ def test_overlapping_permissions(samba_service, test_prefix):
     share = samba_service.create_share(
         path,
         f"{test_prefix}_overlap_share",
-        default_permission=SambaShare.READ_WRITE,
+        default_permission=SambaShare.Permission.READ_WRITE,
         is_public=False,
         allowed_users=[user],
         allowed_groups=[group],
@@ -313,7 +313,7 @@ def test_permission_inheritance(samba_service, test_prefix):
     ro_share = samba_service.create_share(
         ro_path,
         f"{test_prefix}_ro_share",
-        default_permission=SambaShare.READ_ONLY,
+        default_permission=SambaShare.Permission.READ_ONLY,
         is_public=False,
         allowed_groups=[ro_group],
     )
@@ -325,7 +325,7 @@ def test_permission_inheritance(samba_service, test_prefix):
     rw_share = samba_service.create_share(
         rw_path,
         f"{test_prefix}_rw_share",
-        default_permission=SambaShare.READ_WRITE,
+        default_permission=SambaShare.Permission.READ_WRITE,
         is_public=False,
         allowed_groups=[rw_group],
     )
@@ -341,8 +341,8 @@ def test_permission_inheritance(samba_service, test_prefix):
     assert user in rw_group.members.all()
 
     # Verify the shares have the correct permissions
-    assert ro_share.default_permission == SambaShare.READ_ONLY
-    assert rw_share.default_permission == SambaShare.READ_WRITE
+    assert ro_share.default_permission == SambaShare.Permission.READ_ONLY
+    assert rw_share.default_permission == SambaShare.Permission.READ_WRITE
 
     # Clean up
     samba_service.delete_directory(ro_share)

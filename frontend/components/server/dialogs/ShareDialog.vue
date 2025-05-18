@@ -82,7 +82,7 @@
         name: '',
         path: '',
         description: '',
-        default_permission: 'read_only',
+        default_permission: 'RO',
         is_public: false,
         allowed_users: [],
         allowed_groups: []
@@ -99,9 +99,9 @@
     permissionOptions: {
       type: Array,
       default: () => [
-        { title: 'Read Only', value: 'read_only' },
-        { title: 'Read Write', value: 'read_write' },
-        { title: 'Full Access', value: 'full_access' }
+        { title: 'Read Only', value: 'RO' },
+        { title: 'Read Write', value: 'RW' },
+        { title: 'Full Access', value: 'FA' }
       ]
     }
   })

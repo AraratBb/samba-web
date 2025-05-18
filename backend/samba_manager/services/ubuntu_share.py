@@ -1,5 +1,8 @@
+import base64
 import logging
-from typing import TYPE_CHECKING, Optional
+import shlex
+from pathlib import PurePosixPath
+from typing import TYPE_CHECKING, Iterable, Optional
 
 from django.db import transaction
 
@@ -36,7 +39,7 @@ class UbuntuShareService(ShareService):
         path: str,
         name: str,
         description: Optional[str] = None,
-        default_permission: str = SambaShare.READ_ONLY,
+        default_permission: str = SambaShare.Permission.READ_ONLY,
         is_public: bool = False,
         allowed_users: Optional[list[SambaUser]] = None,
         allowed_groups: Optional[list[SambaGroup]] = None,
@@ -64,13 +67,15 @@ class UbuntuShareService(ShareService):
         try:
             # Check if directory exists
             try:
-                self.samba_service.execute_command(f"test -d {path}")
+                self.samba_service.execute_command(f"test -d {path}", max_retries=0)
             except CommandExecutionError:
                 # Create directory if it doesn't exist
                 self.samba_service.execute_command(f"sudo mkdir -p {path}")
 
             # Set directory permissions
-            self.samba_service.execute_command(f"sudo chmod 777 {path}")  # Set to 777 for simplicity, adjust as needed
+            self.samba_service.execute_command(
+                f"sudo chmod 2777 {path}"
+            )  # Set to 2777 for simplicity, adjust as needed
 
             # Create share in smb.conf
             self._update_smb_conf_for_share(
@@ -147,7 +152,7 @@ class UbuntuShareService(ShareService):
 
             # Delete directory if it exists
             try:
-                self.samba_service.execute_command(f"test -d {share.path}")
+                self.samba_service.execute_command(f"test -d {share.path}", max_retries=0)
                 self.samba_service.execute_command(f"sudo rm -rf {share.path}")
             except CommandExecutionError:
                 # Directory doesn't exist, which is fine
@@ -341,67 +346,107 @@ class UbuntuShareService(ShareService):
         path: str,
         name: str,
         description: Optional[str] = None,
-        default_permission: str = SambaShare.READ_ONLY,
+        default_permission: str = SambaShare.Permission.READ_ONLY,
         is_public: bool = False,
-        allowed_users: Optional[list[SambaUser]] = None,
-        allowed_groups: Optional[list[SambaGroup]] = None,
+        allowed_users: Optional[Iterable["SambaUser"]] = None,
+        allowed_groups: Optional[Iterable["SambaGroup"]] = None,
     ) -> None:
         """
-        Update the smb.conf file for a share.
+        Создаёт (или обновляет) секцию [name] в /etc/samba/smb.conf на УДАЛЁННОМ
+        сервере через self.execute_command(). Повторный вызов с теми же данными
+        *не* меняет файл (идемпотентность).
 
-        Args:
-            path: The absolute path of the directory on the server.
-            name: The share name for this directory.
-            description: A description of the share (optional).
-            default_permission: The default permission for this share.
-            is_public: Whether this share is accessible to all users.
-            allowed_users: Users allowed to access this share (optional).
-            allowed_groups: Groups allowed to access this share (optional).
+        • Достаёт текущий smb.conf по ssh.
+        • Удаляет старую секцию [name] (если была).
+        • Генерирует новую секцию.
+        • Загружает её на сервер во временный файл /tmp/smb.conf.<name>.new
+        • Проверяет `testparm -s`. Если ок — атомарно подменяет оригинал и
+          шлёт smbd сигнал reload-config.
         """
-        # Remove existing share if it exists
-        self._remove_share_from_smb_conf(name)
 
-        # Create share configuration
-        share_config = f"\n[{name}]\n"
-        share_config += f"   path = {path}\n"
+        remote_conf = PurePosixPath("/etc/samba/smb.conf")
+        tmp_conf = PurePosixPath(f"/tmp/smb.conf.{name}.new")
+
+        # ---------- 1. забираем текущий конфиг -------------------------------
+        result = self.samba_service.execute_command(f"sudo cat {shlex.quote(str(remote_conf))}")
+        if result.return_code != 0:
+            raise RuntimeError(f"Cannot read {remote_conf}: {result.stderr}")
+
+        original_lines = result.stdout.splitlines()
+
+        # ---------- 2. собираем НОВУЮ секцию --------------------------------
+        share_lines = [f"[{name}]", f"   path = {path}"]
 
         if description:
-            share_config += f"   comment = {description}\n"
+            share_lines.append(f"   comment = {description}")
 
-        # Set read/write permissions
-        if default_permission == SambaShare.READ_ONLY:
-            share_config += "   read only = yes\n"
-            share_config += "   writable = no\n"
-        elif default_permission == SambaShare.READ_WRITE:
-            share_config += "   read only = no\n"
-            share_config += "   writable = yes\n"
-        elif default_permission == SambaShare.FULL_ACCESS:
-            share_config += "   read only = no\n"
-            share_config += "   writable = yes\n"
-            share_config += "   admin users = @adm\n"
+        # базовый флаг RO/RW
+        share_lines.append(
+            "   read only = " + ("yes" if default_permission == SambaShare.Permission.READ_ONLY else "no")
+        )
 
-        # Set access control
+        # списки пользователей
+        vulist: list[str] = []
+        if allowed_users:
+            vulist.extend(u.username for u in allowed_users)
+        if allowed_groups:
+            vulist.extend(f"@{g.name}" for g in allowed_groups)
+
         if is_public:
-            share_config += "   guest ok = yes\n"
-            share_config += "   public = yes\n"
+            share_lines += ["   guest ok = yes", "   public = yes"]
         else:
-            share_config += "   guest ok = no\n"
-            share_config += "   public = no\n"
+            share_lines += ["   guest ok = no", "   public = no"]
+            if vulist:
+                share_lines.append(f"   valid users = {' '.join(vulist)}")
 
-            # Set valid users
-            valid_users = []
+            if default_permission == SambaShare.Permission.READ_ONLY and vulist:
+                share_lines.append(f"   read list = {' '.join(vulist)}")
+            elif default_permission == SambaShare.Permission.READ_WRITE and vulist:
+                share_lines.append(f"   write list = {' '.join(vulist)}")
+            elif default_permission == SambaShare.Permission.FULL_ACCESS and vulist:
+                share_lines.append(f"   admin users = {' '.join(vulist)}")
 
-            if allowed_users:
-                valid_users.extend([user.username for user in allowed_users])
+        share_config = "\n".join(share_lines) + "\n"
 
-            if allowed_groups:
-                valid_users.extend([f"@{group.name}" for group in allowed_groups])
+        # ---------- 3. выкидываем старую секцию ------------------------------
+        new_conf_lines: list[str] = []
+        in_old_section = False
 
-            if valid_users:
-                share_config += f"   valid users = {' '.join(valid_users)}\n"
+        for line in original_lines:
+            hdr = line.strip()
+            if hdr.startswith("[") and hdr.endswith("]"):
+                in_old_section = hdr[1:-1] == name
+                if in_old_section:
+                    continue  # пропустить сам заголовок старой секции
+            if not in_old_section:
+                new_conf_lines.append(line)
 
-        # Add share configuration to smb.conf
-        self.samba_service.execute_command(f"echo '{share_config}' | sudo tee -a /etc/samba/smb.conf > /dev/null")
+        # гарантируем пустую строку перед вставкой
+        if new_conf_lines and new_conf_lines[-1].strip():
+            new_conf_lines.append("")
+        new_conf_lines.append(share_config)
+
+        new_conf_text = "\n".join(new_conf_lines) + "\n"
+
+        # ---------- 4. грузим tmp-файл на сервер -----------------------------
+        b64 = base64.b64encode(new_conf_text.encode()).decode()
+
+        # shell-безопасная загрузка через base64
+        self.samba_service.execute_command(
+            f"echo {shlex.quote(b64)} | base64 -d | sudo tee {shlex.quote(str(tmp_conf))} >/dev/null"
+        )
+
+        # ---------- 5. проверяем синтаксис ----------------------------------
+        test = self.samba_service.execute_command(f"sudo testparm -s {shlex.quote(str(tmp_conf))}", max_retries=1)
+        if test.return_code != 0:
+            # оставляем tmp для диагностики
+            raise RuntimeError(f"testparm failed:\n{test.stderr}")
+
+        # ---------- 6. атомарная подмена и reload ---------------------------
+        self.samba_service.execute_command(
+            f"sudo install -m 0644 {shlex.quote(str(tmp_conf))} {shlex.quote(str(remote_conf))}"
+        )
+        self.samba_service.execute_command("sudo smbcontrol all reload-config")
 
     def _remove_share_from_smb_conf(self, share_name: str) -> None:
         """

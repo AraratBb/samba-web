@@ -455,7 +455,7 @@ class Ubuntu24SambaService:
         path: str,
         name: str,
         description: Optional[str] = None,
-        default_permission: str = SambaShare.READ_ONLY,
+        default_permission: str = SambaShare.Permission.READ_ONLY,
         is_public: bool = False,
         allowed_users: Optional[list[SambaUser]] = None,
         allowed_groups: Optional[list[SambaGroup]] = None,

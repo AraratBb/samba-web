@@ -24,6 +24,9 @@
         <template #item.is_public="{ item }">
           {{ item.is_public ? 'Yes' : 'No' }}
         </template>
+        <template #item.default_permission="{ item }">
+          {{ getPermissionTitle(item.default_permission) }}
+        </template>
         <template #item.actions="{ item }">
           <v-btn icon variant="text" size="small" @click="openEditShareDialog(item)">
             <v-icon>mdi-pencil</v-icon>
@@ -136,9 +139,9 @@
 
   // Permission options
   const permissionOptions = [
-    { title: 'Read Only', value: 'read_only' },
-    { title: 'Read Write', value: 'read_write' },
-    { title: 'Full Access', value: 'full_access' }
+    { title: 'Read Only', value: 'RO' },
+    { title: 'Read Write', value: 'RW' },
+    { title: 'Full Access', value: 'FA' }
   ]
 
   // Dialog methods
@@ -147,7 +150,7 @@
       name: '',
       path: '',
       description: '',
-      default_permission: 'read_only',
+      default_permission: 'RO',
       is_public: false,
       allowed_users: [],
       allowed_groups: []
@@ -196,5 +199,11 @@
       closeShareDialog()
       emit('refresh')
     }
+  }
+
+  // Helper function to get human-readable permission title
+  const getPermissionTitle = (permissionValue) => {
+    const permission = permissionOptions.find(option => option.value === permissionValue)
+    return permission ? permission.title : permissionValue
   }
 </script>
