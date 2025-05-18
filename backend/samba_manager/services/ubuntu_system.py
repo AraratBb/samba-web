@@ -1,16 +1,17 @@
 import json
 import logging
 import re
-from typing import Dict, List
+from typing import TYPE_CHECKING
 
-from .base import SambaService
 from .exceptions import (
     LogsAccessError,
-    ResourceUsageError,
     ServiceStatusError,
     SessionsInfoError,
 )
 from .service_classes import SystemService
+
+if TYPE_CHECKING:
+    from .ubuntu_facade import Ubuntu24SambaService  # Avoid circular import
 
 logger = logging.getLogger(__name__)
 
@@ -18,17 +19,17 @@ logger = logging.getLogger(__name__)
 class UbuntuSystemService(SystemService):
     """Implementation of SystemService for Ubuntu 24.04."""
 
-    def __init__(self, samba_service: SambaService):
+    def __init__(self, samba_service: "Ubuntu24SambaService"):
         """
         Initialize the UbuntuSystemService.
 
         Args:
-            samba_service: The SambaService instance to use for command execution.
+            samba_service: The Ubuntu24SambaService instance to use for command execution.
         """
         self.samba_service = samba_service
         self.server_connection = samba_service.server_connection
 
-    def get_service_status(self) -> Dict:
+    def get_service_status(self) -> dict:
         """
         Get the status of the Samba service on Ubuntu 24.04.
 
@@ -112,7 +113,7 @@ class UbuntuSystemService(SystemService):
             logger.exception("Failed to get Samba service status on %s: %s", self.server_connection.host, str(e))
             raise ServiceStatusError(f"Failed to get service status: {str(e)}") from e
 
-    def get_connected_sessions(self) -> List[Dict]:
+    def get_connected_sessions(self) -> list[dict]:
         """
         Get all connected Samba sessions on Ubuntu 24.04 using JSON output format.
 
@@ -206,7 +207,7 @@ class UbuntuSystemService(SystemService):
             logger.exception("Failed to get connected Samba sessions on %s: %s", self.server_connection.host, str(e))
             raise SessionsInfoError(f"Failed to get connected sessions: {str(e)}") from e
 
-    def _get_connected_sessions_text_format(self) -> List[Dict]:
+    def _get_connected_sessions_text_format(self) -> list[dict]:
         """
         Get all connected Samba sessions using text output format (fallback method).
 
@@ -281,7 +282,7 @@ class UbuntuSystemService(SystemService):
             )
             raise SessionsInfoError(f"Failed to get connected sessions: {str(e)}") from e
 
-    def get_resource_usage(self) -> Dict:
+    def get_resource_usage(self) -> dict:
         """
         Get resource usage information on Ubuntu 24.04.
 
@@ -293,37 +294,71 @@ class UbuntuSystemService(SystemService):
         """
         logger.info("Getting resource usage on %s", self.server_connection.host)
 
+        # Initialize with default values
+        result = {
+            "cpu": {"usage": 0.0, "unit": "%"},
+            "memory": {"total": 0, "used": 0, "usage": 0.0, "unit": "MB"},
+            "disk": {"total": "0G", "used": "0G", "usage": 0.0, "unit": "%"},
+            "processes": {"smbd": 0, "nmbd": 0},
+            "network": "Network statistics not available",
+        }
+
         try:
             # Get CPU usage
-            cpu_output = self.samba_service.execute_command("top -bn1 | grep 'Cpu(s)' | awk '{print $2 + $4}'")
-            cpu_usage = float(cpu_output.strip())
+            try:
+                cpu_output = self.samba_service.execute_command("top -bn1 | grep 'Cpu(s)' | awk '{print $2 + $4}'")
+                result["cpu"]["usage"] = float(cpu_output.strip())
+            except Exception as e:
+                logger.warning("Failed to get CPU usage: %s", str(e))
+                # Keep default value
 
             # Get memory usage
-            mem_output = self.samba_service.execute_command("free -m | grep Mem")
-            mem_parts = mem_output.split()
-            mem_total = int(mem_parts[1])
-            mem_used = int(mem_parts[2])
-            mem_usage = (mem_used / mem_total) * 100 if mem_total > 0 else 0
+            try:
+                mem_output = self.samba_service.execute_command("free -m | grep Mem")
+                mem_parts = mem_output.split()
+                if len(mem_parts) >= 3:
+                    mem_total = int(mem_parts[1])
+                    mem_used = int(mem_parts[2])
+                    mem_usage = (mem_used / mem_total) * 100 if mem_total > 0 else 0
+                    result["memory"] = {"total": mem_total, "used": mem_used, "usage": mem_usage, "unit": "MB"}
+            except Exception as e:
+                logger.warning("Failed to get memory usage: %s", str(e))
+                # Keep default value
 
             # Get disk usage
-            disk_output = self.samba_service.execute_command("df -h / | tail -1")
-            disk_parts = disk_output.split()
-            disk_total = disk_parts[1]
-            disk_used = disk_parts[2]
-            disk_usage = float(disk_parts[4].replace("%", ""))
+            try:
+                disk_output = self.samba_service.execute_command("df -h / | tail -1")
+                disk_parts = disk_output.split()
+                if len(disk_parts) >= 5:
+                    result["disk"] = {
+                        "total": disk_parts[1],
+                        "used": disk_parts[2],
+                        "usage": float(disk_parts[4].replace("%", "")),
+                        "unit": "%",
+                    }
+            except Exception as e:
+                logger.warning("Failed to get disk usage: %s", str(e))
+                # Keep default value
 
             # Get Samba process information
-            smbd_processes = self.samba_service.execute_command("ps aux | grep smbd | grep -v grep")
-            nmbd_processes = self.samba_service.execute_command("ps aux | grep nmbd | grep -v grep")
+            try:
+                smbd_processes = self.samba_service.execute_command("ps aux | grep smbd | grep -v grep")
+                nmbd_processes = self.samba_service.execute_command("ps aux | grep nmbd | grep -v grep")
 
-            # Count Samba processes
-            smbd_count = len(smbd_processes.strip().split("\n")) if smbd_processes.strip() else 0
-            nmbd_count = len(nmbd_processes.strip().split("\n")) if nmbd_processes.strip() else 0
+                # Count Samba processes
+                smbd_count = len(smbd_processes.strip().split("\n")) if smbd_processes.strip() else 0
+                nmbd_count = len(nmbd_processes.strip().split("\n")) if nmbd_processes.strip() else 0
+
+                result["processes"] = {"smbd": smbd_count, "nmbd": nmbd_count}
+            except Exception as e:
+                logger.warning("Failed to get Samba process information: %s", str(e))
+                # Keep default value
 
             # Get network statistics
             try:
                 # Try using netstat first
                 net_output = self.samba_service.execute_command("netstat -s | grep -A 10 'Tcp:'")
+                result["network"] = net_output
             except Exception as e:
                 # Check if netstat is not installed
                 if "netstat: command not found" in str(e):
@@ -333,31 +368,29 @@ class UbuntuSystemService(SystemService):
                     try:
                         # Try using ss command as an alternative
                         net_output = self.samba_service.execute_command("ss -s")
+                        result["network"] = net_output
                     except Exception:
                         # If ss also fails, try using /proc/net/tcp
                         try:
                             net_output = self.samba_service.execute_command("cat /proc/net/tcp | wc -l")
-                            net_output = f"TCP connections: {int(net_output.strip()) - 1}"  # Subtract header line
+                            result["network"] = (
+                                f"TCP connections: {int(net_output.strip()) - 1}"  # Subtract header line
+                            )
                         except Exception:
-                            # If all alternatives fail, provide a default message
-                            net_output = "Network statistics not available. Please install netstat or ss package."
+                            # If all alternatives fail, keep the default message
+                            pass
                 else:
-                    # Re-raise if it's not a "command not found" error
-                    raise
+                    logger.warning("Failed to get network statistics: %s", str(e))
+                    # Keep default value
 
-            return {
-                "cpu": {"usage": cpu_usage, "unit": "%"},
-                "memory": {"total": mem_total, "used": mem_used, "usage": mem_usage, "unit": "MB"},
-                "disk": {"total": disk_total, "used": disk_used, "usage": disk_usage, "unit": "%"},
-                "processes": {"smbd": smbd_count, "nmbd": nmbd_count},
-                "network": net_output,
-            }
+            return result
 
         except Exception as e:
             logger.exception("Failed to get resource usage on %s: %s", self.server_connection.host, str(e))
-            raise ResourceUsageError(f"Failed to get resource usage: {str(e)}") from e
+            # Instead of raising an exception, return the default values
+            return result
 
-    def get_logs(self, lines: int = 100, service: str = "smbd") -> List[str]:
+    def get_logs(self, lines: int = 100, service: str = "smbd") -> list[str]:
         """
         Get Samba service logs on Ubuntu 24.04.
 

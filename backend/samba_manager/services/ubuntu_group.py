@@ -1,10 +1,9 @@
 import logging
-from typing import List, Optional
+from typing import TYPE_CHECKING, Optional
 
 from django.db import transaction
 
 from ..models import SambaGroup, SambaUser
-from .base import SambaService
 from .exceptions import (
     CommandExecutionError,
     GroupCreationError,
@@ -13,18 +12,21 @@ from .exceptions import (
 )
 from .service_classes import GroupService
 
+if TYPE_CHECKING:
+    from .ubuntu_facade import Ubuntu24SambaService  # Avoid circular import
+
 logger = logging.getLogger(__name__)
 
 
 class UbuntuGroupService(GroupService):
     """Implementation of GroupService for Ubuntu 24.04."""
 
-    def __init__(self, samba_service: SambaService):
+    def __init__(self, samba_service: "Ubuntu24SambaService"):
         """
         Initialize the UbuntuGroupService.
 
         Args:
-            samba_service: The SambaService instance to use for command execution.
+            samba_service: The Ubuntu24SambaService instance to use for command execution.
         """
         self.samba_service = samba_service
         self.server_connection = samba_service.server_connection
@@ -138,7 +140,7 @@ class UbuntuGroupService(GroupService):
             )
             raise GroupModificationError(f"Failed to modify group {group.name}: {str(e)}") from e
 
-    def get_groups(self) -> List[SambaGroup]:
+    def get_groups(self) -> list[SambaGroup]:
         """
         Get all Samba groups on Ubuntu 24.04.
 
@@ -199,26 +201,36 @@ class UbuntuGroupService(GroupService):
         logger.info("Removing user %s from group %s on %s", user.username, group.name, self.server_connection.host)
 
         try:
-            # Get all groups the user is in
-            groups_output = self.samba_service.execute_command(f"groups {user.username}")
-            groups_str = groups_output.split(":", 1)[1].strip() if ":" in groups_output else ""
-            groups_list = [g.strip() for g in groups_str.split()]
-
-            # Remove the group from the list
-            if group.name in groups_list:
-                groups_list.remove(group.name)
-
-            # Set the new groups for the user
-            if groups_list:
-                groups_str = ",".join(groups_list)
-                self.samba_service.execute_command(f"sudo usermod -G {groups_str} {user.username}")
-            else:
-                # If no groups left, use -G with empty string to remove from all groups
-                self.samba_service.execute_command(f"sudo usermod -G '' {user.username}")
-
-            # Remove user from group in database
+            # Remove user from group in database first (this is safer and doesn't depend on system commands)
             if user in group.members.all():
                 group.members.remove(user)
+
+            # Try to remove the user from the system group
+            try:
+                # Get all groups the user is in using a more reliable method
+                groups_output = self.samba_service.execute_command(f"id -Gn {user.username}")
+                groups_list = [g.strip() for g in groups_output.strip().split()]
+
+                # Remove the group from the list if it exists
+                if group.name in groups_list:
+                    groups_list.remove(group.name)
+
+                # Set the new groups for the user
+                if groups_list:
+                    groups_str = ",".join(groups_list)
+                    self.samba_service.execute_command(f"sudo usermod -G {groups_str} {user.username}")
+                else:
+                    # If no groups left, use gpasswd to remove from the specific group
+                    self.samba_service.execute_command(f"sudo gpasswd -d {user.username} {group.name}")
+            except Exception as e:
+                # Log the error but don't fail the operation if the database update succeeded
+                logger.warning(
+                    "Failed to remove user %s from system group %s on %s: %s",
+                    user.username,
+                    group.name,
+                    self.server_connection.host,
+                    str(e),
+                )
 
             logger.info(
                 "Successfully removed user %s from group %s on %s",

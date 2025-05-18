@@ -77,7 +77,7 @@ exclude = [
 # Enable flake8-bugbear (`B`) rules.
 select = ["E", "F", "B", "I"]
 ignore = []
-extend-select = ["G004"]
+extend-select = ["G004", "UP006"]
 
 # Allow unused variables when underscore-prefixed.
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"

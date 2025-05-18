@@ -108,7 +108,7 @@ def test_share_operations(samba_service, test_prefix):
     is_public = True
 
     # Create the directory on the server
-    samba_service.execute_command(f"mkdir -p {path}")
+    samba_service.execute_command(f"sudo mkdir -p {path}")
 
     # Create the share
     share = samba_service.create_share(path, name, description, default_permission, is_public)
@@ -165,7 +165,7 @@ def test_share_operations(samba_service, test_prefix):
     assert not any(s.name == name for s in shares)
 
     # Clean up the directory on the server
-    samba_service.execute_command(f"rm -rf {path}")
+    samba_service.execute_command(f"sudo rm -rf {path}")
 
 
 @pytest.mark.integration

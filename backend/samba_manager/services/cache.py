@@ -1,7 +1,7 @@
 import functools
 import logging
 from datetime import datetime, timedelta
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +41,7 @@ class Cache:
         """
         Initialize the cache.
         """
-        self._cache: Dict[str, CacheEntry] = {}
+        self._cache: dict[str, CacheEntry] = {}
 
     def get(self, key: str) -> Optional[Any]:
         """

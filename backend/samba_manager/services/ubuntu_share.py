@@ -1,10 +1,9 @@
 import logging
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Optional
 
 from django.db import transaction
 
 from ..models import SambaGroup, SambaShare, SambaUser
-from .base import SambaService
 from .exceptions import (
     CommandExecutionError,
     DirectoryCreationError,
@@ -13,18 +12,21 @@ from .exceptions import (
 )
 from .service_classes import ShareService
 
+if TYPE_CHECKING:
+    from .ubuntu_facade import Ubuntu24SambaService  # Avoid circular import
+
 logger = logging.getLogger(__name__)
 
 
 class UbuntuShareService(ShareService):
     """Implementation of ShareService for Ubuntu 24.04."""
 
-    def __init__(self, samba_service: SambaService):
+    def __init__(self, samba_service: "Ubuntu24SambaService"):
         """
         Initialize the UbuntuShareService.
 
         Args:
-            samba_service: The SambaService instance to use for command execution.
+            samba_service: The Ubuntu24SambaService instance to use for command execution.
         """
         self.samba_service = samba_service
         self.server_connection = samba_service.server_connection
@@ -36,8 +38,8 @@ class UbuntuShareService(ShareService):
         description: Optional[str] = None,
         default_permission: str = SambaShare.READ_ONLY,
         is_public: bool = False,
-        allowed_users: Optional[List[SambaUser]] = None,
-        allowed_groups: Optional[List[SambaGroup]] = None,
+        allowed_users: Optional[list[SambaUser]] = None,
+        allowed_groups: Optional[list[SambaGroup]] = None,
     ) -> SambaShare:
         """
         Create a new Samba share on Ubuntu 24.04.
@@ -75,8 +77,14 @@ class UbuntuShareService(ShareService):
                 path, name, description, default_permission, is_public, allowed_users, allowed_groups
             )
 
-            # Restart Samba to apply changes
-            self.samba_service.restart_samba_services()
+            # Restart Samba to apply changes, but don't fail if it doesn't work
+            restart_success = self.samba_service.restart_samba_services()
+            if not restart_success:
+                logger.warning(
+                    "Failed to restart Samba services after creating share %s. "
+                    "The share may not be immediately available.",
+                    name,
+                )
 
             # Create SambaShare in database
             with transaction.atomic():
@@ -128,8 +136,14 @@ class UbuntuShareService(ShareService):
             # Remove share from smb.conf
             self._remove_share_from_smb_conf(share.name)
 
-            # Restart Samba to apply changes
-            self.samba_service.restart_samba_services()
+            # Restart Samba to apply changes, but don't fail if it doesn't work
+            restart_success = self.samba_service.restart_samba_services()
+            if not restart_success:
+                logger.warning(
+                    "Failed to restart Samba services after deleting share %s. "
+                    "The share may still appear to be available until the server is restarted.",
+                    share.name,
+                )
 
             # Delete directory if it exists
             try:
@@ -162,8 +176,8 @@ class UbuntuShareService(ShareService):
         description: Optional[str] = None,
         default_permission: Optional[str] = None,
         is_public: Optional[bool] = None,
-        allowed_users: Optional[List[SambaUser]] = None,
-        allowed_groups: Optional[List[SambaGroup]] = None,
+        allowed_users: Optional[list[SambaUser]] = None,
+        allowed_groups: Optional[list[SambaGroup]] = None,
     ) -> SambaShare:
         """
         Modify a Samba share on Ubuntu 24.04.
@@ -217,8 +231,14 @@ class UbuntuShareService(ShareService):
                 list(share.allowed_groups.all()),
             )
 
-            # Restart Samba to apply changes
-            self.samba_service.restart_samba_services()
+            # Restart Samba to apply changes, but don't fail if it doesn't work
+            restart_success = self.samba_service.restart_samba_services()
+            if not restart_success:
+                logger.warning(
+                    "Failed to restart Samba services after modifying share %s. "
+                    "The changes may not be immediately available.",
+                    share.name,
+                )
 
             logger.info(
                 "Successfully modified Samba share %s at %s on %s", share.name, share.path, self.server_connection.host
@@ -235,7 +255,7 @@ class UbuntuShareService(ShareService):
             )
             raise DirectoryModificationError(f"Failed to modify share {share.name} at {share.path}: {str(e)}") from e
 
-    def get_shares(self) -> List[SambaShare]:
+    def get_shares(self) -> list[SambaShare]:
         """
         Get all Samba shares on Ubuntu 24.04.
 
@@ -247,7 +267,7 @@ class UbuntuShareService(ShareService):
         # Get shares from database
         return list(SambaShare.objects.filter(server_connection=self.server_connection))
 
-    def get_directory_details(self, share: SambaShare) -> Dict:
+    def get_directory_details(self, share: SambaShare) -> dict:
         """
         Get details of a Samba share on Ubuntu 24.04.
 
@@ -323,8 +343,8 @@ class UbuntuShareService(ShareService):
         description: Optional[str] = None,
         default_permission: str = SambaShare.READ_ONLY,
         is_public: bool = False,
-        allowed_users: Optional[List[SambaUser]] = None,
-        allowed_groups: Optional[List[SambaGroup]] = None,
+        allowed_users: Optional[list[SambaUser]] = None,
+        allowed_groups: Optional[list[SambaGroup]] = None,
     ) -> None:
         """
         Update the smb.conf file for a share.

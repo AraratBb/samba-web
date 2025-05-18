@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List, Optional
+from typing import Optional
 
 from ..models import SambaGroup, SambaShare, SambaUser
 
@@ -31,7 +31,7 @@ class UserService(ABC):
         pass
 
     @abstractmethod
-    def get_users(self) -> List[SambaUser]:
+    def get_users(self) -> list[SambaUser]:
         """Get all Samba users."""
         pass
 
@@ -55,7 +55,7 @@ class GroupService(ABC):
         pass
 
     @abstractmethod
-    def get_groups(self) -> List[SambaGroup]:
+    def get_groups(self) -> list[SambaGroup]:
         """Get all Samba groups."""
         pass
 
@@ -81,8 +81,8 @@ class ShareService(ABC):
         description: Optional[str] = None,
         default_permission: str = SambaShare.READ_ONLY,
         is_public: bool = False,
-        allowed_users: Optional[List[SambaUser]] = None,
-        allowed_groups: Optional[List[SambaGroup]] = None,
+        allowed_users: Optional[list[SambaUser]] = None,
+        allowed_groups: Optional[list[SambaGroup]] = None,
     ) -> SambaShare:
         """Create a new Samba share."""
         pass
@@ -99,14 +99,14 @@ class ShareService(ABC):
         description: Optional[str] = None,
         default_permission: Optional[str] = None,
         is_public: Optional[bool] = None,
-        allowed_users: Optional[List[SambaUser]] = None,
-        allowed_groups: Optional[List[SambaGroup]] = None,
+        allowed_users: Optional[list[SambaUser]] = None,
+        allowed_groups: Optional[list[SambaGroup]] = None,
     ) -> SambaShare:
         """Modify a Samba share."""
         pass
 
     @abstractmethod
-    def get_shares(self) -> List[SambaShare]:
+    def get_shares(self) -> list[SambaShare]:
         """Get all Samba shares."""
         pass
 
@@ -125,7 +125,7 @@ class SystemService(ABC):
         pass
 
     @abstractmethod
-    def get_connected_sessions(self) -> List[dict]:
+    def get_connected_sessions(self) -> list[dict]:
         """Get all connected Samba sessions."""
         pass
 
@@ -135,6 +135,6 @@ class SystemService(ABC):
         pass
 
     @abstractmethod
-    def get_logs(self, lines: int = 100, service: str = "smbd") -> List[str]:
+    def get_logs(self, lines: int = 100, service: str = "smbd") -> list[str]:
         """Get Samba service logs."""
         pass

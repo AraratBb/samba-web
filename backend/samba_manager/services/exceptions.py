@@ -156,10 +156,15 @@ class LogsAccessError(MonitoringException):
 class CommandExecutionError(SambaServiceException):
     """Exception raised when a command execution fails."""
 
-    def __init__(self, command, return_code, stdout, stderr):
+    def __init__(self, command, return_code=None, stdout=None, stderr=None):
         self.command = command
         self.return_code = return_code
         self.stdout = stdout
         self.stderr = stderr
-        message = f"Command '{command}' failed with return code {return_code}.\nStdout: {stdout}\nStderr: {stderr}"
+
+        if return_code is not None:
+            message = f"Command '{command}' failed with return code {return_code}.\nStdout: {stdout}\nStderr: {stderr}"
+        else:
+            message = command  # In this case, command is actually the error message
+
         super().__init__(message)

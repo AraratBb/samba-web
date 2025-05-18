@@ -3,13 +3,30 @@
 This module provides a service for managing Samba servers. It includes functionality for:
 
 1. Connecting to a server via SSH (with password or key authentication)
-2. Checking for the presence of Samba and smbclient
+2. Checking for the presence of Samba software (smbd and smbpasswd)
 3. Creating groups
 4. Creating users
 5. Adding users to groups
-6. Creating directories with specific permissions
+6. Creating shares with specific permissions
 7. Validating Samba configuration
 8. Restarting Samba services
+
+## Development Guidelines
+
+Before finishing your work and submitting changes, always run the following commands:
+
+```bash
+# Format code with black
+make black
+
+# Run ruff linter to check and fix code
+make ruff
+
+# Run tests to ensure everything works
+pytest test
+```
+
+These commands ensure that your code follows the project's style guidelines and passes all tests.
 
 ## Usage
 
@@ -36,8 +53,8 @@ with samba_service as service:
     # Add the user to the group
     service.add_user_to_group(user, group)
 
-    # Create a directory with specific permissions
-    directory = service.create_share(
+    # Create a share with specific permissions
+    share = service.create_share(
         path="/srv/samba/projects",
         name="projects",
         description="Project files",
@@ -163,10 +180,11 @@ logging.getLogger('samba_manager').setLevel(logging.DEBUG)
 
 The module follows a layered architecture:
 
-1. **Base Service**: `SambaService` is an abstract base class that defines the interface and common functionality.
-2. **Distribution-Specific Services**: Concrete implementations like `Ubuntu24SambaService` (which is now a facade that delegates to specialized service classes) provide distribution-specific implementations.
-3. **Factory**: `get_samba_service` function creates the appropriate service based on the server distribution.
-4. **Exceptions**: A hierarchy of custom exceptions for different error scenarios.
+1. **Service Interfaces**: Abstract base classes in `service_classes.py` define the interfaces for different service types (UserService, GroupService, ShareService, SystemService).
+2. **Specialized Services**: Concrete implementations like `UbuntuUserService`, `UbuntuGroupService`, etc. provide distribution-specific implementations for each service type.
+3. **Facade Service**: `Ubuntu24SambaService` acts as a facade that delegates to the specialized service classes, providing a unified interface.
+4. **Factory**: `get_samba_service` function creates the appropriate facade service based on the server distribution.
+5. **Exceptions**: A hierarchy of custom exceptions for different error scenarios.
 
 ### Exception Hierarchy
 
@@ -196,40 +214,59 @@ SambaServiceException
 
 To add support for a new Linux distribution:
 
-1. Create a new class that inherits from `SambaService`
-2. Implement the abstract methods for the specific distribution
+1. Create specialized service classes for the new distribution (e.g., `CentOSUserService`, `CentOSGroupService`, etc.)
+2. Create a facade service class that delegates to these specialized services
 3. Update the `service_map` in the `get_samba_service` function to include the new distribution
 
 Example:
 
 ```python
-class CentOSSambaService(SambaService):
-    """CentOS specific implementation of the Samba service."""
+# First, create the specialized service classes
+class CentOSUserService(UserService):
+    """CentOS specific implementation of the UserService."""
 
-    def __init__(self, server_connection):
-        super().__init__(server_connection)
-
-    def create_group(self, group_name, description=None):
-        # CentOS-specific implementation
-        pass
+    def __init__(self, samba_service):
+        self.samba_service = samba_service
+        self.server_connection = samba_service.server_connection
 
     def create_user(self, username, password, full_name=None, description=None):
         # CentOS-specific implementation
         pass
 
-    def add_user_to_group(self, user, group):
+    def delete_user(self, user):
         # CentOS-specific implementation
         pass
 
-    def create_directory(self, path, name, description=None, default_permission=None, 
-                         is_public=False, allowed_users=None, allowed_groups=None):
+    def modify_user(self, user, password=None, full_name=None, description=None):
         # CentOS-specific implementation
         pass
+
+    def get_users(self):
+        # CentOS-specific implementation
+        pass
+
+# Create similar classes for GroupService, ShareService, and SystemService
+
+# Then, create the facade service
+class CentOS8SambaService:
+    """Facade for CentOS 8 Samba services."""
+
+    def __init__(self, server_connection):
+        self.server_connection = server_connection
+        self.ssh_client = None
+        self.connected = False
+        self.user_service = CentOSUserService(self)
+        self.group_service = CentOSGroupService(self)
+        self.share_service = CentOSShareService(self)
+        self.system_service = CentOSSystemService(self)
+
+    # Implement connection methods, command execution, etc.
+    # Delegate service methods to the specialized services
 
 # In factory.py
 service_map = {
-    "ubuntu24": Ubuntu24SambaService,  # Facade implementation
-    "centos8": CentOSSambaService,
+    "ubuntu24": Ubuntu24SambaService,
+    "centos8": CentOS8SambaService,
     # ...
 }
 ```

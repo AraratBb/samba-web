@@ -1,10 +1,9 @@
 import logging
-from typing import List, Optional
+from typing import TYPE_CHECKING, Optional
 
 from django.db import transaction
 
 from ..models import SambaUser
-from .base import SambaService
 from .exceptions import (
     CommandExecutionError,
     UserCreationError,
@@ -15,16 +14,19 @@ from .service_classes import UserService
 
 logger = logging.getLogger(__name__)
 
+if TYPE_CHECKING:
+    from .ubuntu_facade import Ubuntu24SambaService  # Avoid circular import
+
 
 class UbuntuUserService(UserService):
     """Implementation of UserService for Ubuntu 24.04."""
 
-    def __init__(self, samba_service: SambaService):
+    def __init__(self, samba_service: "Ubuntu24SambaService"):
         """
         Initialize the UbuntuUserService.
 
         Args:
-            samba_service: The SambaService instance to use for command execution.
+            samba_service: The Ubuntu24SambaService instance to use for command execution.
         """
         self.samba_service = samba_service
         self.server_connection = samba_service.server_connection
@@ -185,7 +187,7 @@ class UbuntuUserService(UserService):
             )
             raise UserModificationError(f"Failed to modify user {user.username}: {str(e)}") from e
 
-    def get_users(self) -> List[SambaUser]:
+    def get_users(self) -> list[SambaUser]:
         """
         Get all Samba users on Ubuntu 24.04.
 
