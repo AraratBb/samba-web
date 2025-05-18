@@ -391,7 +391,7 @@ class SambaShareViewSet(BaseSambaViewSet):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @samba_service_error_handler
-    @action(detail=True, methods=["get", "put", "delete"], url_path="shares/(?P<share_path>.+)")
+    @action(detail=True, methods=["get", "put", "delete"], url_path="shares/(?P<share_path>[^/]+)")
     def share_detail(self, request, pk=None, share_path=None):
         """
         Get, update, or delete a Samba share.
@@ -472,6 +472,38 @@ class SambaShareViewSet(BaseSambaViewSet):
                 {"detail": f"Share at path {share_path} deleted successfully"},
                 status=status.HTTP_204_NO_CONTENT,
             )
+
+    @samba_service_error_handler
+    @action(detail=True, methods=["get"], url_path="shares/(?P<share_id>\d+)/file-tree")
+    def share_file_tree(self, request, pk=None, share_id=None):
+        """
+        Get the file tree of a Samba share.
+
+        Args:
+            request: The HTTP request.
+            pk: The ID of the server connection.
+            share_id: The ID of the Samba share.
+
+        Returns:
+            A response containing the file tree of the share.
+        """
+        service = self.get_service(pk)
+        if not service:
+            return Response(
+                {"detail": "Server connection not found or access denied"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        try:
+            share = SambaShare.objects.get(id=share_id, server_connection_id=pk)
+        except SambaShare.DoesNotExist:
+            return Response(
+                {"detail": f"Share with ID {share_id} not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        file_tree = service.get_file_tree(share)
+        return Response({"file_tree": file_tree})
 
 
 class SambaSystemViewSet(BaseSambaViewSet):

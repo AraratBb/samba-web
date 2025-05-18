@@ -436,6 +436,22 @@ export const sambaService = {
     )
 
     return handleResponse(response)
+  },
+
+  // Get file tree for a share
+  async getFileTree(serverConnectionId, shareId) {
+    const response = await fetch(
+      `${API_BASE_URL}/samba-service/shares/${serverConnectionId}/shares/${shareId}/file-tree/`,
+      {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authService.getAuthHeader()
+        }
+      }
+    )
+
+    return handleResponse(response)
   }
 }
 

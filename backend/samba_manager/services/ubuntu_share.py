@@ -459,3 +459,33 @@ class UbuntuShareService(ShareService):
         self.samba_service.execute_command(
             f"sudo sed -i '/\\[{share_name}\\]/,/^\\[/{{/^\\[{share_name}\\]/d; /^\\[/!d}}' /etc/samba/smb.conf"
         )
+
+    def get_file_tree(self, share: SambaShare) -> str:
+        """
+        Get the file tree of a share using the 'tree' command.
+
+        Args:
+            share: The SambaShare object.
+
+        Returns:
+            The file tree as a string.
+
+        Raises:
+            CommandExecutionError: If the command fails.
+        """
+        try:
+            # Use the tree command to get the directory structure, ignoring hidden files
+            result = self.samba_service.execute_command(
+                f"sudo tree -I '.*' {shlex.quote(share.path)}"
+            )
+
+            if result.return_code != 0:
+                error_msg = f"Failed to get file tree for share {share.name}: {result.stderr}"
+                logging.error(error_msg)
+                raise CommandExecutionError(error_msg)
+
+            return result.stdout
+        except Exception as e:
+            error_msg = f"Error getting file tree for share {share.name}: {str(e)}"
+            logging.error(error_msg)
+            raise CommandExecutionError(error_msg) from e

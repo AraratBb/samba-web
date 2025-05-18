@@ -197,3 +197,52 @@ def test_system_operations(samba_service):
     assert logs is not None
     assert isinstance(logs, list)
     assert len(logs) <= 10
+
+
+@pytest.mark.integration
+@pytest.mark.slow
+@pytest.mark.django_db
+def test_share_file_tree(samba_service, test_prefix):
+    """Test getting the file tree of a share."""
+    # Create a test share
+    path = f"/tmp/{test_prefix}_file_tree_share"
+    name = f"{test_prefix}_file_tree_share"
+    description = "Test share for file tree"
+    default_permission = SambaShare.Permission.READ_WRITE
+    is_public = True
+
+    # Create the directory structure on the server
+    samba_service.execute_command(f"sudo mkdir -p {path}")
+    samba_service.execute_command(f"sudo mkdir -p {path}/dir1")
+    samba_service.execute_command(f"sudo mkdir -p {path}/dir2")
+    samba_service.execute_command(f"sudo touch {path}/file1.txt")
+    samba_service.execute_command(f"sudo touch {path}/dir1/file2.txt")
+    samba_service.execute_command(f"sudo touch {path}/.hidden_file")  # This should be ignored
+    samba_service.execute_command(f"sudo mkdir -p {path}/.hidden_dir")  # This should be ignored
+
+    # Create the share
+    share = samba_service.create_share(path, name, description, default_permission, is_public)
+
+    # Get the file tree
+    file_tree = samba_service.get_file_tree(share)
+
+    # Verify the file tree
+    assert file_tree is not None
+    assert isinstance(file_tree, str)
+
+    # Check that the file tree contains the expected files and directories
+    assert path in file_tree
+    assert "dir1" in file_tree
+    assert "dir2" in file_tree
+    assert "file1.txt" in file_tree
+    assert "file2.txt" in file_tree
+
+    # Check that hidden files and directories are ignored
+    assert ".hidden_file" not in file_tree
+    assert ".hidden_dir" not in file_tree
+
+    # Delete the share
+    samba_service.delete_directory(share)
+
+    # Clean up the directory on the server
+    samba_service.execute_command(f"sudo rm -rf {path}")

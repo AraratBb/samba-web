@@ -577,3 +577,15 @@ class Ubuntu24SambaService:
             A list of log lines.
         """
         return self.system_service.get_logs(lines, service)
+
+    def get_file_tree(self, share: SambaShare) -> str:
+        """
+        Get the file tree of a share using the 'tree' command.
+
+        Args:
+            share: The SambaShare object.
+
+        Returns:
+            The file tree as a string.
+        """
+        return self.share_service.get_file_tree(share)

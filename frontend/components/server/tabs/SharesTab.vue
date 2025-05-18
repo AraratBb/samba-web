@@ -31,6 +31,9 @@
           <v-btn icon variant="text" size="small" @click="openEditShareDialog(item)">
             <v-icon>mdi-pencil</v-icon>
           </v-btn>
+          <v-btn icon variant="text" size="small" @click="openFileTreeDialog(item)">
+            <v-icon>mdi-file-tree</v-icon>
+          </v-btn>
           <v-btn
             icon
             variant="text"
@@ -68,6 +71,16 @@
     @confirm="deleteShare"
     @cancel="closeShareDialog"
   />
+
+  <!-- File Tree Dialog -->
+  <FileTreeDialog
+    v-model="fileTreeDialog"
+    :share="editedShare"
+    :file-tree="fileTree"
+    :loading="fileTreeLoading"
+    :error="fileTreeError"
+    @close="closeFileTreeDialog"
+  />
 </template>
 
 <script setup>
@@ -76,6 +89,7 @@
   import { useNuxtApp } from '#app'
   import ConfirmDialog from '~/components/common/ConfirmDialog.vue'
   import SearchField from '~/components/common/SearchField.vue'
+  import FileTreeDialog from '~/components/server/dialogs/FileTreeDialog.vue'
   import ShareDialog from '~/components/server/dialogs/ShareDialog.vue'
   import { useShares } from '~/composables/useShares'
 
@@ -117,6 +131,7 @@
   const shareSearch = ref('')
   const shareDialog = ref(false)
   const deleteShareDialog = ref(false)
+  const fileTreeDialog = ref(false)
   const dialogMode = ref('add')
   const editedShare = ref({
     name: '',
@@ -127,6 +142,11 @@
     allowed_users: [],
     allowed_groups: []
   })
+
+  // File tree state
+  const fileTree = ref('')
+  const fileTreeLoading = ref(false)
+  const fileTreeError = ref('')
 
   // Table headers
   const shareHeaders = [
@@ -175,6 +195,31 @@
   const closeShareDialog = () => {
     shareDialog.value = false
     deleteShareDialog.value = false
+  }
+
+  const openFileTreeDialog = item => {
+    const shareData = item.raw || item
+    editedShare.value = { ...shareData }
+    fileTree.value = ''
+    fileTreeError.value = ''
+    fileTreeLoading.value = true
+    fileTreeDialog.value = true
+
+    // Fetch the file tree from the API
+    $api.sambaService.getFileTree(props.serverId, shareData.id)
+      .then(response => {
+        fileTree.value = response.file_tree
+        fileTreeLoading.value = false
+      })
+      .catch(error => {
+        console.error('Error fetching file tree:', error)
+        fileTreeError.value = error || 'Failed to load file tree'
+        fileTreeLoading.value = false
+      })
+  }
+
+  const closeFileTreeDialog = () => {
+    fileTreeDialog.value = false
   }
 
   // Data methods
