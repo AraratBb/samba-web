@@ -34,6 +34,9 @@
           <v-btn icon variant="text" size="small" @click="openFileTreeDialog(item)">
             <v-icon>mdi-file-tree</v-icon>
           </v-btn>
+          <v-btn icon variant="text" size="small" @click="downloadShareZip(item)">
+            <v-icon>mdi-download</v-icon>
+          </v-btn>
           <v-btn
             icon
             variant="text"
@@ -220,6 +223,12 @@
 
   const closeFileTreeDialog = () => {
     fileTreeDialog.value = false
+  }
+
+  const downloadShareZip = item => {
+    const shareData = item.raw || item
+    // Call the API service method to download the zip
+    $api.sambaService.downloadShareZip(props.serverId, shareData.id)
   }
 
   // Data methods

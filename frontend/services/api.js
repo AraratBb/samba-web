@@ -452,6 +452,19 @@ export const sambaService = {
     )
 
     return handleResponse(response)
+  },
+
+  // Download a zip archive of a share
+  downloadShareZip(serverConnectionId, shareId) {
+    // Create the URL for the download endpoint
+    const url = `${API_BASE_URL}/samba-service/shares/${serverConnectionId}/shares/${shareId}/download-zip/`
+
+    // Add the auth token to the URL as a query parameter
+    const token = localStorage.getItem('token')
+    const urlWithAuth = token ? `${url}?token=${token}` : url
+
+    // Redirect the browser to the download URL
+    window.location.href = urlWithAuth
   }
 }
 

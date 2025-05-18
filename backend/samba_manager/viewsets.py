@@ -1,6 +1,8 @@
 import logging
+import os
 from typing import Optional
 
+from django.http import FileResponse
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -504,6 +506,60 @@ class SambaShareViewSet(BaseSambaViewSet):
 
         file_tree = service.get_file_tree(share)
         return Response({"file_tree": file_tree})
+
+    @samba_service_error_handler
+    @action(detail=True, methods=["get"], url_path="shares/(?P<share_id>\d+)/download-zip")
+    def download_share_zip(self, request, pk=None, share_id=None):
+        """
+        Download a zip archive of a Samba share, excluding hidden files.
+
+        Args:
+            request: The HTTP request.
+            pk: The ID of the server connection.
+            share_id: The ID of the Samba share.
+
+        Returns:
+            A FileResponse containing the zip archive of the share.
+        """
+        service = self.get_service(pk)
+        if not service:
+            return Response(
+                {"detail": "Server connection not found or access denied"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        try:
+            share = SambaShare.objects.get(id=share_id, server_connection_id=pk)
+        except SambaShare.DoesNotExist:
+            return Response(
+                {"detail": f"Share with ID {share_id} not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        try:
+            # Create the zip archive
+            zip_file_path = service.create_share_zip(share)
+
+            # Open the file for reading
+            zip_file = open(zip_file_path, "rb")
+
+            # Create a FileResponse with the zip file
+            response = FileResponse(
+                zip_file, content_type="application/zip", as_attachment=True, filename=f"{share.name}.zip"
+            )
+
+            # Set up cleanup of the temporary file after the response is sent
+            # This is done by setting the file to be deleted when it's closed
+            response._resource_closers.append(lambda: os.unlink(zip_file_path))
+
+            return response
+
+        except Exception as e:
+            logger.exception("Error downloading share zip: %s", str(e))
+            return Response(
+                {"detail": f"Error downloading share zip: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
 
 class SambaSystemViewSet(BaseSambaViewSet):

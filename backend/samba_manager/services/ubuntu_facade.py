@@ -175,10 +175,12 @@ class Ubuntu24SambaService:
             try:
                 logger.debug("Executing command on %s: %s", self.server_connection.host, command)
                 stdin, stdout, stderr = self.ssh_client.exec_command(command, get_pty=get_pty)
-                exit_status = stdout.channel.recv_exit_status()
 
                 stdout_str = stdout.read().decode("utf-8")
                 stderr_str = stderr.read().decode("utf-8")
+
+                # https://stackoverflow.com/a/38540137/1886653
+                exit_status = stdout.channel.recv_exit_status()
 
                 if exit_status != 0:
                     error_msg = f"Command '{command}' failed with exit status {exit_status}: {stderr_str}"
@@ -589,3 +591,15 @@ class Ubuntu24SambaService:
             The file tree as a string.
         """
         return self.share_service.get_file_tree(share)
+
+    def create_share_zip(self, share: SambaShare) -> str:
+        """
+        Create a zip archive of a share directory, ignoring hidden files.
+
+        Args:
+            share: The SambaShare object.
+
+        Returns:
+            The path to the local zip file.
+        """
+        return self.share_service.create_share_zip(share)

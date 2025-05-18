@@ -1,6 +1,8 @@
 import base64
 import logging
+import os
 import shlex
+import tempfile
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Iterable, Optional
 
@@ -475,9 +477,7 @@ class UbuntuShareService(ShareService):
         """
         try:
             # Use the tree command to get the directory structure, ignoring hidden files
-            result = self.samba_service.execute_command(
-                f"sudo tree -I '.*' {shlex.quote(share.path)}"
-            )
+            result = self.samba_service.execute_command(f"sudo tree -I '.*' {shlex.quote(share.path)}")
 
             if result.return_code != 0:
                 error_msg = f"Failed to get file tree for share {share.name}: {result.stderr}"
@@ -488,4 +488,72 @@ class UbuntuShareService(ShareService):
         except Exception as e:
             error_msg = f"Error getting file tree for share {share.name}: {str(e)}"
             logging.error(error_msg)
+            raise CommandExecutionError(error_msg) from e
+
+    def create_share_zip(self, share: SambaShare) -> str:
+        """
+        Create a zip archive of a share directory, ignoring hidden files.
+
+        Args:
+            share: The SambaShare object.
+
+        Returns:
+            The path to the local zip file.
+
+        Raises:
+            CommandExecutionError: If the command fails.
+        """
+        try:
+            logger.info("Creating zip archive for share %s at %s", share.name, share.path)
+
+            # Create a temporary directory on the remote server
+            remote_temp_dir = f"/tmp/samba_share_{share.id}"
+            remote_zip_path = f"{remote_temp_dir}/{share.name}.zip"
+
+            # Create the temporary directory if it doesn't exist
+            self.samba_service.execute_command(f"sudo mkdir -p {remote_temp_dir}")
+
+            # Create the zip archive, excluding hidden files
+            # -r: recursive
+            # -9: maximum compression
+            # -x: exclude pattern
+            # '*/.*': exclude hidden files and directories
+            zip_cmd = f"cd {shlex.quote(share.path)} && sudo zip -r9 {shlex.quote(remote_zip_path)} . -x '*/.*'"
+            result = self.samba_service.execute_command(zip_cmd)
+
+            if result.return_code != 0:
+                error_msg = f"Failed to create zip archive for share {share.name}: {result.stderr}"
+                logger.error(error_msg)
+                raise CommandExecutionError(error_msg)
+
+            # Create a local temporary file to store the zip
+            local_temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=f"_{share.name}.zip")
+            local_temp_file.close()
+            logger.debug("Created local temporary file %s", local_temp_file.name)
+
+            # Get the zip file content using base64 encoding to avoid binary transfer issues
+            b64_cmd = f"sudo base64 {shlex.quote(remote_zip_path)}"
+            b64_result = self.samba_service.execute_command(b64_cmd)
+
+            if b64_result.return_code != 0:
+                error_msg = f"Failed to encode zip archive for share {share.name}: {b64_result.stderr}"
+                logger.error(error_msg)
+                # Clean up
+                self.samba_service.execute_command(f"sudo rm -rf {remote_temp_dir}")
+                os.unlink(local_temp_file.name)
+                raise CommandExecutionError(error_msg)
+
+            # Decode the base64 content and write to the local file
+            with open(local_temp_file.name, "wb") as f:
+                f.write(base64.b64decode(b64_result.stdout))
+
+            # Clean up the remote temporary directory
+            self.samba_service.execute_command(f"sudo rm -rf {remote_temp_dir}")
+
+            logger.info("Successfully created zip archive for share %s", share.name)
+            return local_temp_file.name
+
+        except Exception as e:
+            error_msg = f"Error creating zip archive for share {share.name}: {str(e)}"
+            logger.error(error_msg)
             raise CommandExecutionError(error_msg) from e
