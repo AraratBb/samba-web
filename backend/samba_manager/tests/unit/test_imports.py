@@ -23,9 +23,9 @@ class ImportTestCase(TestCase):
         # Create a mock server connection
         server_connection = ServerConnection(
             name="Test Server",
-            host="localhost",
-            username="test",
-            password="test",
+            host="127.0.0.1:2222",
+            username="vagrant",
+            password="vagrant",
             use_ssh_key=False,
             distribution=ServerConnection.UBUNTU_24_04,
         )

@@ -1,6 +1,5 @@
 import json
 import logging
-import re
 from typing import TYPE_CHECKING
 
 from .exceptions import (
@@ -27,6 +26,7 @@ class UbuntuSystemService(SystemService):
             samba_service: The Ubuntu24SambaService instance to use for command execution.
         """
         self.samba_service = samba_service
+        self.samba_service.connect()
         self.server_connection = samba_service.server_connection
 
     def get_service_status(self) -> dict:
@@ -44,24 +44,26 @@ class UbuntuSystemService(SystemService):
         try:
             # Check if smbd is running
             try:
-                smbd_status = self.samba_service.execute_command("sudo systemctl is-active smbd")
+                smbd_status = self.samba_service.execute_command("systemctl is-active smbd")
                 smbd_running = smbd_status.strip() == "active"
-            except Exception:
+            except Exception as e:
+                logger.warning("Failed to check smbd status: %s", str(e))
                 smbd_running = False
 
             # Check if nmbd is running
             try:
-                nmbd_status = self.samba_service.execute_command("sudo systemctl is-active nmbd")
+                nmbd_status = self.samba_service.execute_command("systemctl is-active nmbd")
                 nmbd_running = nmbd_status.strip() == "active"
-            except Exception:
+            except Exception as e:
+                logger.warning("Failed to check nmbd status: %s", str(e))
                 nmbd_running = False
 
             # Get smbd version
             try:
                 version_output = self.samba_service.execute_command("smbd --version")
-                version_match = re.search(r"Version\s+(\S+)", version_output)
-                version = version_match.group(1) if version_match else "Unknown"
-            except Exception:
+                version = version_output.strip().removeprefix("Version ")
+            except Exception as e:
+                logger.warning("Failed to get smbd version: %s", str(e))
                 version = "Unknown"
 
             # Get smbd uptime
@@ -78,21 +80,24 @@ class UbuntuSystemService(SystemService):
                         uptime = "Unknown"
                 else:
                     uptime = "Not running"
-            except Exception:
+            except Exception as e:
+                logger.warning("Failed to get smbd uptime: %s", str(e))
                 uptime = "Unknown"
 
             # Get smbd configuration
             try:
                 config_output = self.samba_service.execute_command("testparm -s")
-                config = config_output
-            except Exception:
+                config = config_output.strip()
+            except Exception as e:
+                logger.warning("Failed to get Samba configuration: %s", str(e))
                 config = "Unable to retrieve configuration"
 
             # Get listening ports
             try:
                 ports_output = self.samba_service.execute_command("netstat -tuln | grep -E '(139|445)'")
                 ports = ports_output.strip().split("\n") if ports_output.strip() else []
-            except Exception:
+            except Exception as e:
+                logger.warning("Failed to get listening ports: %s", str(e))
                 ports = []
 
             return {
@@ -300,7 +305,6 @@ class UbuntuSystemService(SystemService):
             "memory": {"total": 0, "used": 0, "usage": 0.0, "unit": "MB"},
             "disk": {"total": "0G", "used": "0G", "usage": 0.0, "unit": "%"},
             "processes": {"smbd": 0, "nmbd": 0},
-            "network": "Network statistics not available",
         }
 
         try:
@@ -353,35 +357,6 @@ class UbuntuSystemService(SystemService):
             except Exception as e:
                 logger.warning("Failed to get Samba process information: %s", str(e))
                 # Keep default value
-
-            # Get network statistics
-            try:
-                # Try using netstat first
-                net_output = self.samba_service.execute_command("netstat -s | grep -A 10 'Tcp:'")
-                result["network"] = net_output
-            except Exception as e:
-                # Check if netstat is not installed
-                if "netstat: command not found" in str(e):
-                    logger.warning(
-                        "netstat command not found on %s, trying alternative commands", self.server_connection.host
-                    )
-                    try:
-                        # Try using ss command as an alternative
-                        net_output = self.samba_service.execute_command("ss -s")
-                        result["network"] = net_output
-                    except Exception:
-                        # If ss also fails, try using /proc/net/tcp
-                        try:
-                            net_output = self.samba_service.execute_command("cat /proc/net/tcp | wc -l")
-                            result["network"] = (
-                                f"TCP connections: {int(net_output.strip()) - 1}"  # Subtract header line
-                            )
-                        except Exception:
-                            # If all alternatives fail, keep the default message
-                            pass
-                else:
-                    logger.warning("Failed to get network statistics: %s", str(e))
-                    # Keep default value
 
             return result
 
