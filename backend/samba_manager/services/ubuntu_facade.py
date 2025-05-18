@@ -580,6 +580,15 @@ class Ubuntu24SambaService:
         """
         return self.system_service.get_logs(lines, service)
 
+    def get_samba_config(self) -> str:
+        """
+        Get the Samba configuration file content.
+
+        Returns:
+            The content of the Samba configuration file.
+        """
+        return self.system_service.get_samba_config()
+
     def get_file_tree(self, share: SambaShare) -> str:
         """
         Get the file tree of a share using the 'tree' command.

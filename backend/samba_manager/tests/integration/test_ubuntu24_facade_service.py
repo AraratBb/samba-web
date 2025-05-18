@@ -198,6 +198,12 @@ def test_system_operations(samba_service):
     assert isinstance(logs, list)
     assert len(logs) <= 10
 
+    # Get Samba configuration
+    config = samba_service.get_samba_config()
+    assert config is not None
+    assert isinstance(config, str)
+    assert "[global]" in config  # Most Samba configs have a [global] section
+
 
 @pytest.mark.integration
 @pytest.mark.slow

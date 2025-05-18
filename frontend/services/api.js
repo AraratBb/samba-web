@@ -288,6 +288,22 @@ export const sambaService = {
     return handleResponse(response)
   },
 
+  // Get Samba configuration
+  async getSambaConfig(serverConnectionId) {
+    const response = await fetch(
+      `${API_BASE_URL}/samba-service/system/${serverConnectionId}/samba_config/`,
+      {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authService.getAuthHeader()
+        }
+      }
+    )
+
+    return handleResponse(response)
+  },
+
   // Create a new user
   async createUser(serverConnectionId, userData) {
     const response = await fetch(

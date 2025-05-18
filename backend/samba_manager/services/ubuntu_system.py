@@ -2,6 +2,7 @@ import json
 import logging
 from typing import TYPE_CHECKING
 
+from . import CommandExecutionError
 from .exceptions import (
     LogsAccessError,
     ServiceStatusError,
@@ -397,3 +398,26 @@ class UbuntuSystemService(SystemService):
         except Exception as e:
             logger.exception("Failed to get %s logs on %s: %s", service, self.server_connection.host, str(e))
             raise LogsAccessError(f"Failed to get {service} logs: {str(e)}") from e
+
+    def get_samba_config(self) -> str:
+        """
+        Get the Samba configuration file content.
+
+        Returns:
+            The content of the Samba configuration file.
+
+        Raises:
+            CommandExecutionError: If getting the configuration fails.
+        """
+        logger.info("Getting Samba configuration file content on %s", self.server_connection.host)
+
+        try:
+            # Get the content of the Samba configuration file
+            config_output = self.samba_service.execute_command("cat /etc/samba/smb.conf")
+
+            # Return the configuration file content
+            return config_output.strip()
+
+        except Exception as e:
+            logger.exception("Failed to get Samba configuration file on %s: %s", self.server_connection.host, str(e))
+            raise CommandExecutionError(f"Failed to get Samba configuration file: {str(e)}") from e

@@ -667,3 +667,26 @@ class SambaSystemViewSet(BaseSambaViewSet):
 
         logs = service.get_logs(lines, service_name)
         return Response(logs)
+
+    @samba_service_error_handler
+    @action(detail=True, methods=["get"])
+    def samba_config(self, request, pk=None):
+        """
+        Get the Samba configuration file content.
+
+        Args:
+            request: The HTTP request.
+            pk: The ID of the server connection.
+
+        Returns:
+            A response containing the Samba configuration file content.
+        """
+        service = self.get_service(pk)
+        if not service:
+            return Response(
+                {"detail": "Server connection not found or access denied"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        config = service.get_samba_config()
+        return Response({"config": config})
