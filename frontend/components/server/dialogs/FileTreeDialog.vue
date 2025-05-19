@@ -1,18 +1,18 @@
 <template>
   <v-dialog v-model="dialog" max-width="800px">
     <v-card>
-      <v-card-title>File Tree: {{ share.name }}</v-card-title>
+      <v-card-title>Дерево файлов: {{ share.name }}</v-card-title>
       <v-card-text>
-        <v-alert v-if="loading" type="info" text="Loading file tree..."></v-alert>
+        <v-alert v-if="loading" type="info" text="Загрузка дерева файлов..."></v-alert>
         <v-alert v-if="error" type="error" :text="error"></v-alert>
-        
+
         <div v-if="!loading && !error" class="file-tree">
           <pre>{{ fileTree }}</pre>
         </div>
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn color="primary" variant="text" @click="$emit('close')">Close</v-btn>
+        <v-btn color="primary" variant="text" @click="$emit('close')">Закрыть</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

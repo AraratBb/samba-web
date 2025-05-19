@@ -2,7 +2,7 @@
   <v-row>
     <v-col cols="12" md="6">
       <v-card>
-        <v-card-title>Service Status</v-card-title>
+        <v-card-title>Статус сервиса</v-card-title>
         <v-card-text>
           <v-list>
             <v-list-item v-for="(value, key) in servicesList" :key="key">
@@ -20,10 +20,10 @@
     </v-col>
     <v-col cols="12" md="6">
       <v-card>
-        <v-card-title>Resource Usage</v-card-title>
+        <v-card-title>Использование ресурсов</v-card-title>
         <v-card-text>
           <template v-if="formattedResourceUsage">
-            <p><strong>CPU Usage:</strong> {{ formattedResourceUsage.cpu_usage }}%</p>
+            <p><strong>Использование CPU:</strong> {{ formattedResourceUsage.cpu_usage }}%</p>
             <v-progress-linear
               :model-value="formattedResourceUsage.cpu_usage"
               color="primary"
@@ -32,7 +32,7 @@
             />
 
             <p>
-              <strong>Memory Usage:</strong> {{ formattedResourceUsage.memory_used }} /
+              <strong>Использование памяти:</strong> {{ formattedResourceUsage.memory_used }} /
               {{ formattedResourceUsage.memory_total }} ({{
                 formattedResourceUsage.memory_percent
               }}%)
@@ -45,7 +45,7 @@
             />
 
             <p>
-              <strong>Disk Usage:</strong> {{ formattedResourceUsage.disk_used }} /
+              <strong>Использование диска:</strong> {{ formattedResourceUsage.disk_used }} /
               {{ formattedResourceUsage.disk_total }} ({{ formattedResourceUsage.disk_percent }}%)
             </p>
             <v-progress-linear

@@ -1,31 +1,31 @@
 <template>
   <v-dialog v-model="dialog" max-width="500px">
     <v-card>
-      <v-card-title>{{ mode === 'add' ? 'Add Share' : 'Edit Share' }}</v-card-title>
+      <v-card-title>{{ mode === 'add' ? 'Добавить общий ресурс' : 'Редактировать общий ресурс' }}</v-card-title>
       <v-card-text>
         <v-form ref="form" v-model="formValid">
           <v-text-field
             v-model="shareData.name"
-            label="Share Name"
+            label="Название ресурса"
             :disabled="mode === 'edit'"
-            :rules="mode === 'add' ? [v => !!v || 'Share name is required'] : []"
+            :rules="mode === 'add' ? [v => !!v || 'Название ресурса обязательно'] : []"
           />
           <v-text-field
             v-model="shareData.path"
             :disabled="mode === 'edit'"
-            :rules="mode === 'add' ? [v => !!v || 'Path is required'] : []"
+            :rules="mode === 'add' ? [v => !!v || 'Путь обязателен'] : []"
             hint="/srv/samba/share-name"
-            label="Path"
+            label="Путь"
           />
-          <v-text-field v-model="shareData.description" label="Description" />
+          <v-text-field v-model="shareData.description" label="Описание" />
           <v-select
             v-model="shareData.default_permission"
             :items="permissionOptions"
-            label="Permission"
+            label="Права доступа"
             required
-            :rules="[v => !!v || 'Permission is required']"
+            :rules="[v => !!v || 'Права доступа обязательны']"
           />
-          <v-switch v-model="shareData.is_public" label="Public" color="primary" />
+          <v-switch v-model="shareData.is_public" label="Публичный" color="primary" />
 
           <template v-if="!shareData.is_public">
             <v-select
@@ -33,7 +33,7 @@
               :items="users"
               item-title="username"
               item-value="id"
-              label="Allowed Users"
+              label="Разрешенные пользователи"
               multiple
               chips
               clearable
@@ -44,7 +44,7 @@
               :items="groups"
               item-title="name"
               item-value="id"
-              label="Allowed Groups"
+              label="Разрешенные группы"
               multiple
               chips
               clearable
@@ -54,9 +54,9 @@
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn color="blue-darken-1" variant="text" @click="$emit('close')"> Cancel </v-btn>
+        <v-btn color="blue-darken-1" variant="text" @click="$emit('close')"> Отмена </v-btn>
         <v-btn color="blue-darken-1" variant="text" :disabled="!formValid" @click="save">
-          Save
+          Сохранить
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -99,9 +99,9 @@
     permissionOptions: {
       type: Array,
       default: () => [
-        { title: 'Read Only', value: 'RO' },
-        { title: 'Read Write', value: 'RW' },
-        { title: 'Full Access', value: 'FA' }
+        { title: 'Только чтение', value: 'RO' },
+        { title: 'Чтение и запись', value: 'RW' },
+        { title: 'Полный доступ', value: 'FA' }
       ]
     }
   })

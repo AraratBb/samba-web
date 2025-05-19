@@ -4,14 +4,14 @@
       <v-col cols="12" sm="8" md="6" lg="4">
         <v-card class="elevation-12">
           <v-toolbar color="primary" dark flat>
-            <v-toolbar-title>Login</v-toolbar-title>
+            <v-toolbar-title>Вход</v-toolbar-title>
             <v-spacer />
           </v-toolbar>
           <v-card-text>
             <v-form ref="form" v-model="valid" lazy-validation>
               <v-text-field
                 v-model="username"
-                label="Username"
+                label="Имя пользователя"
                 prepend-icon="mdi-account"
                 :rules="usernameRules"
                 required
@@ -19,7 +19,7 @@
 
               <v-text-field
                 v-model="password"
-                label="Password"
+                label="Пароль"
                 prepend-icon="mdi-lock"
                 :rules="passwordRules"
                 :type="showPassword ? 'text' : 'password'"
@@ -35,12 +35,12 @@
           <v-card-actions>
             <v-spacer />
             <v-btn color="primary" :disabled="!valid || loading" :loading="loading" @click="login">
-              Login
+              Войти
             </v-btn>
           </v-card-actions>
           <v-card-text class="text-center">
-            Don't have an account?
-            <NuxtLink to="/register" class="text-decoration-none"> Register </NuxtLink>
+            Нет учетной записи?
+            <NuxtLink to="/register" class="text-decoration-none"> Зарегистрироваться </NuxtLink>
           </v-card-text>
         </v-card>
       </v-col>
@@ -68,18 +68,18 @@
   watch(authError, newError => {
     if (newError) {
       error.value =
-        typeof newError === 'string' ? newError : 'Failed to login. Please check your credentials.'
+        typeof newError === 'string' ? newError : 'Не удалось войти. Пожалуйста, проверьте ваши учетные данные.'
     }
   })
 
   const usernameRules = [
-    v => !!v || 'Username is required',
-    v => v.length >= 3 || 'Username must be at least 3 characters'
+    v => !!v || 'Имя пользователя обязательно',
+    v => v.length >= 3 || 'Имя пользователя должно содержать не менее 3 символов'
   ]
 
   const passwordRules = [
-    v => !!v || 'Password is required',
-    v => v.length >= 4 || 'Password must be at least 6 characters'
+    v => !!v || 'Пароль обязателен',
+    v => v.length >= 4 || 'Пароль должен содержать не менее 6 символов'
   ]
 
   const login = async () => {

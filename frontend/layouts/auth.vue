@@ -1,7 +1,7 @@
 <template>
   <v-app>
     <v-app-bar app color="primary" dark flat>
-      <v-app-bar-title>Samba Web</v-app-bar-title>
+      <v-app-bar-title>Веб-интерфейс Samba</v-app-bar-title>
     </v-app-bar>
 
     <v-main>
@@ -9,7 +9,7 @@
     </v-main>
 
     <v-footer app color="primary" dark>
-      <span>&copy; {{ new Date().getFullYear() }} Samba Web</span>
+      <span>&copy; {{ new Date().getFullYear() }} Веб-интерфейс Samba</span>
     </v-footer>
   </v-app>
 </template>

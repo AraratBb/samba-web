@@ -6,12 +6,12 @@
           <v-btn icon variant="text" class="mr-2" @click="navigateTo('/')">
             <v-icon>mdi-arrow-left</v-icon>
           </v-btn>
-          <span>{{ serverConnection?.name || 'Server' }}</span>
+          <span>{{ serverConnection?.name || 'Сервер' }}</span>
           <v-chip class="ml-4" :color="isServiceRunning ? 'success' : 'error'" size="small">
-            {{ isServiceRunning ? 'Running' : 'Stopped' }}
+            {{ isServiceRunning ? 'Работает' : 'Остановлен' }}
           </v-chip>
           <v-spacer />
-          <v-btn color="info" class="mr-2" title="Show Samba Configuration" @click="showConfigModal = true">
+          <v-btn color="info" class="mr-2" title="Показать конфигурацию Samba" @click="showConfigModal = true">
             <v-icon>mdi-file-document</v-icon>
           </v-btn>
           <v-btn color="primary" @click="$emit('refresh')">

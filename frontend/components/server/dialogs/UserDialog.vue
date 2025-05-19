@@ -1,31 +1,31 @@
 <template>
   <v-dialog v-model="dialog" max-width="500px">
     <v-card>
-      <v-card-title>{{ mode === 'add' ? 'Add User' : 'Edit User' }}</v-card-title>
+      <v-card-title>{{ mode === 'add' ? 'Добавить пользователя' : 'Редактировать пользователя' }}</v-card-title>
       <v-card-text>
         <v-form ref="form" v-model="formValid">
           <v-text-field
             v-model="userData.username"
-            label="Username"
+            label="Имя пользователя"
             :disabled="mode === 'edit'"
-            :rules="mode === 'add' ? [v => !!v || 'Username is required'] : []"
+            :rules="mode === 'add' ? [v => !!v || 'Имя пользователя обязательно'] : []"
           />
           <v-text-field
             v-model="userData.password"
-            label="Password"
+            label="Пароль"
             type="password"
-            :rules="mode === 'add' ? [v => !!v || 'Password is required'] : []"
-            :placeholder="mode === 'edit' ? 'Leave blank to keep current password' : ''"
+            :rules="mode === 'add' ? [v => !!v || 'Пароль обязателен'] : []"
+            :placeholder="mode === 'edit' ? 'Оставьте пустым, чтобы сохранить текущий пароль' : ''"
           />
-          <v-text-field v-model="userData.full_name" label="Full Name" />
-          <v-text-field v-model="userData.description" label="Description" />
+          <v-text-field v-model="userData.full_name" label="Полное имя" />
+          <v-text-field v-model="userData.description" label="Описание" />
         </v-form>
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn color="blue-darken-1" variant="text" @click="$emit('close')"> Cancel </v-btn>
+        <v-btn color="blue-darken-1" variant="text" @click="$emit('close')"> Отмена </v-btn>
         <v-btn color="blue-darken-1" variant="text" :disabled="!formValid" @click="save">
-          Save
+          Сохранить
         </v-btn>
       </v-card-actions>
     </v-card>

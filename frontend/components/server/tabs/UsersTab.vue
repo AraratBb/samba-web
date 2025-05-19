@@ -1,10 +1,10 @@
 <template>
   <v-card>
     <v-card-title class="d-flex align-center">
-      <span>Samba Users</span>
+      <span>Пользователи Samba</span>
       <v-spacer />
       <v-btn color="primary" prepend-icon="mdi-account-plus" @click="openAddUserDialog">
-        Add User
+        Добавить пользователя
       </v-btn>
     </v-card-title>
     <v-card-text>
@@ -30,7 +30,7 @@
           </v-btn>
         </template>
         <template #no-data>
-          <div class="text-center">No users found</div>
+          <div class="text-center">Пользователи не найдены</div>
         </template>
       </v-data-table>
     </v-card-text>
@@ -48,8 +48,8 @@
   <!-- Confirm Dialog for Delete -->
   <ConfirmDialog
     v-model="deleteUserDialog"
-    title="Delete User"
-    :message="`Are you sure you want to delete the user '${editedUser.username}'? This action cannot be undone.`"
+    title="Удалить пользователя"
+    :message="`Вы уверены, что хотите удалить пользователя '${editedUser.username}'? Это действие нельзя отменить.`"
     @confirm="deleteUser"
     @cancel="closeUserDialog"
   />
@@ -104,10 +104,10 @@
 
   // Table headers
   const userHeaders = [
-    { title: 'Username', key: 'username' },
-    { title: 'Full Name', key: 'full_name', format: value => value || '-' },
-    { title: 'Description', key: 'description', format: value => value || '-' },
-    { title: 'Actions', key: 'actions', sortable: false }
+    { title: 'Имя пользователя', key: 'username' },
+    { title: 'Полное имя', key: 'full_name', format: value => value || '-' },
+    { title: 'Описание', key: 'description', format: value => value || '-' },
+    { title: 'Действия', key: 'actions', sortable: false }
   ]
 
   // Dialog methods

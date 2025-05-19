@@ -1,12 +1,12 @@
 <template>
   <v-card>
     <v-card-title class="d-flex align-center">
-      <span>Samba Logs</span>
+      <span>Логи Samba</span>
       <v-spacer />
       <v-select
         v-model="logService"
         :items="['smbd', 'nmbd']"
-        label="Service"
+        label="Сервис"
         density="compact"
         class="ml-2"
         style="max-width: 150px"
@@ -15,7 +15,7 @@
       <v-select
         v-model="logLines"
         :items="[50, 100, 200, 500]"
-        label="Lines"
+        label="Строки"
         density="compact"
         class="ml-2"
         style="max-width: 150px"
@@ -28,7 +28,7 @@
         rounded
         style="font-family: monospace; white-space: pre-wrap; overflow-x: auto"
       >
-        {{ logs?.join('\n') || 'No logs available' }}
+        {{ logs?.join('\n') || 'Логи недоступны' }}
       </v-sheet>
     </v-card-text>
   </v-card>

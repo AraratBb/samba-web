@@ -7,7 +7,7 @@
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn color="blue-darken-1" variant="text" @click="handleCancel"> Cancel </v-btn>
+        <v-btn color="blue-darken-1" variant="text" @click="handleCancel"> Отмена </v-btn>
         <v-btn color="red-darken-1" variant="text" @click="handleConfirm">
           {{ confirmButtonText }}
         </v-btn>
@@ -26,15 +26,15 @@
     },
     title: {
       type: String,
-      default: 'Confirm'
+      default: 'Подтвердить'
     },
     message: {
       type: String,
-      default: 'Are you sure you want to proceed? This action cannot be undone.'
+      default: 'Вы уверены, что хотите продолжить? Это действие нельзя отменить.'
     },
     confirmButtonText: {
       type: String,
-      default: 'Delete'
+      default: 'Удалить'
     }
   })
 

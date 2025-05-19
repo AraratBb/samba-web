@@ -18,12 +18,12 @@
 
       <!-- Tabs for different sections -->
       <v-tabs v-model="activeTab" bg-color="primary">
-        <v-tab value="overview"> Overview </v-tab>
-        <v-tab value="users"> Users </v-tab>
-        <v-tab value="groups"> Groups </v-tab>
-        <v-tab value="shares"> Shares </v-tab>
-        <v-tab value="sessions"> Sessions </v-tab>
-        <v-tab value="logs"> Logs </v-tab>
+        <v-tab value="overview"> Обзор </v-tab>
+        <v-tab value="users"> Пользователи </v-tab>
+        <v-tab value="groups"> Группы </v-tab>
+        <v-tab value="shares"> Общие папки </v-tab>
+        <v-tab value="sessions"> Сессии </v-tab>
+        <v-tab value="logs"> Журналы </v-tab>
       </v-tabs>
 
       <v-window v-model="activeTab" class="mt-4">
@@ -134,7 +134,7 @@
       ])
     } catch (err) {
       console.error('Error refreshing data:', err)
-      error.value = 'Failed to refresh data.'
+      error.value = 'Не удалось обновить данные.'
     } finally {
       loading.value = false
     }

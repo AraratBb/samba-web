@@ -1,10 +1,10 @@
 <template>
   <v-card>
     <v-card-title class="d-flex align-center">
-      <span>Samba Groups</span>
+      <span>Группы Samba</span>
       <v-spacer />
       <v-btn color="primary" prepend-icon="mdi-account-group" @click="openAddGroupDialog">
-        Add Group
+        Добавить группу
       </v-btn>
     </v-card-title>
     <v-card-text>
@@ -43,7 +43,7 @@
           </v-btn>
         </template>
         <template #no-data>
-          <div class="text-center">No groups found</div>
+          <div class="text-center">Группы не найдены</div>
         </template>
       </v-data-table>
     </v-card-text>
@@ -62,8 +62,8 @@
   <!-- Confirm Dialog for Delete -->
   <ConfirmDialog
     v-model="deleteGroupDialog"
-    title="Delete Group"
-    :message="`Are you sure you want to delete the group '${editedGroup.name}'? This action cannot be undone.`"
+    title="Удалить группу"
+    :message="`Вы уверены, что хотите удалить группу '${editedGroup.name}'? Это действие нельзя отменить.`"
     @confirm="deleteGroup"
     @cancel="closeGroupDialog"
   />
@@ -121,10 +121,10 @@
 
   // Table headers
   const groupHeaders = [
-    { title: 'Name', key: 'name' },
-    { title: 'Description', key: 'description', format: value => value || '-' },
-    { title: 'Members', key: 'members' },
-    { title: 'Actions', key: 'actions', sortable: false }
+    { title: 'Название', key: 'name' },
+    { title: 'Описание', key: 'description', format: value => value || '-' },
+    { title: 'Участники', key: 'members' },
+    { title: 'Действия', key: 'actions', sortable: false }
   ]
 
   // Dialog methods

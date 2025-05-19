@@ -1,22 +1,22 @@
 <template>
   <v-dialog v-model="dialog" max-width="500px">
     <v-card>
-      <v-card-title>{{ mode === 'add' ? 'Add Group' : 'Edit Group' }}</v-card-title>
+      <v-card-title>{{ mode === 'add' ? 'Добавить группу' : 'Редактировать группу' }}</v-card-title>
       <v-card-text>
         <v-form ref="form" v-model="formValid">
           <v-text-field
             v-model="groupData.name"
-            label="Group Name"
+            label="Название группы"
             :disabled="mode === 'edit'"
-            :rules="mode === 'add' ? [v => !!v || 'Group name is required'] : []"
+            :rules="mode === 'add' ? [v => !!v || 'Название группы обязательно'] : []"
           />
-          <v-text-field v-model="groupData.description" label="Description" />
+          <v-text-field v-model="groupData.description" label="Описание" />
           <v-select
             v-model="groupData.members"
             :items="users"
             item-title="username"
             item-value="id"
-            label="Group Members"
+            label="Участники группы"
             multiple
             chips
             clearable
@@ -25,9 +25,9 @@
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn color="blue-darken-1" variant="text" @click="$emit('close')"> Cancel </v-btn>
+        <v-btn color="blue-darken-1" variant="text" @click="$emit('close')"> Отмена </v-btn>
         <v-btn color="blue-darken-1" variant="text" :disabled="!formValid" @click="save">
-          Save
+          Сохранить
         </v-btn>
       </v-card-actions>
     </v-card>

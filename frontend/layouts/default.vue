@@ -7,7 +7,7 @@
           style="text-decoration: none; color: inherit; display: flex; align-items: center"
         >
           <v-icon class="mr-2"> mdi-server </v-icon>
-          Samba Management
+          Управление Samba
         </nuxt-link>
       </v-app-bar-title>
       <v-spacer />
@@ -20,7 +20,7 @@
       <v-btn v-if="isLoggedIn" icon @click="logout">
         <v-icon>mdi-logout</v-icon>
       </v-btn>
-      <v-btn v-else to="/login" text> Login </v-btn>
+      <v-btn v-else to="/login" text> Войти </v-btn>
     </v-app-bar>
 
     <v-main>

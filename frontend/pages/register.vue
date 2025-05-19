@@ -4,14 +4,14 @@
       <v-col cols="12" sm="8" md="6" lg="4">
         <v-card class="elevation-12">
           <v-toolbar color="primary" dark flat>
-            <v-toolbar-title>Register</v-toolbar-title>
+            <v-toolbar-title>Регистрация</v-toolbar-title>
             <v-spacer />
           </v-toolbar>
           <v-card-text>
             <v-form ref="form" v-model="valid" lazy-validation>
               <v-text-field
                 v-model="username"
-                label="Username"
+                label="Имя пользователя"
                 prepend-icon="mdi-account"
                 :rules="usernameRules"
                 required
@@ -19,7 +19,7 @@
 
               <v-text-field
                 v-model="email"
-                label="Email"
+                label="Электронная почта"
                 prepend-icon="mdi-email"
                 :rules="emailRules"
                 required
@@ -27,7 +27,7 @@
 
               <v-text-field
                 v-model="password"
-                label="Password"
+                label="Пароль"
                 prepend-icon="mdi-lock"
                 :rules="passwordRules"
                 :type="showPassword ? 'text' : 'password'"
@@ -38,7 +38,7 @@
 
               <v-text-field
                 v-model="confirmPassword"
-                label="Confirm Password"
+                label="Подтвердите пароль"
                 prepend-icon="mdi-lock-check"
                 :rules="confirmPasswordRules"
                 :type="showPassword ? 'text' : 'password'"
@@ -57,12 +57,12 @@
               :loading="loading"
               @click="register"
             >
-              Register
+              Зарегистрироваться
             </v-btn>
           </v-card-actions>
           <v-card-text class="text-center">
-            Already have an account?
-            <NuxtLink to="/login" class="text-decoration-none"> Login </NuxtLink>
+            Уже есть учетная запись?
+            <NuxtLink to="/login" class="text-decoration-none"> Войти </NuxtLink>
           </v-card-text>
         </v-card>
       </v-col>
@@ -92,28 +92,28 @@
   watch(authError, newError => {
     if (newError) {
       error.value =
-        typeof newError === 'string' ? newError : 'Failed to register. Please try again.'
+        typeof newError === 'string' ? newError : 'Не удалось зарегистрироваться. Пожалуйста, попробуйте снова.'
     }
   })
 
   const usernameRules = [
-    v => !!v || 'Username is required',
-    v => v.length >= 3 || 'Username must be at least 3 characters'
+    v => !!v || 'Имя пользователя обязательно',
+    v => v.length >= 3 || 'Имя пользователя должно содержать не менее 3 символов'
   ]
 
   const emailRules = [
-    v => !!v || 'Email is required',
-    v => /.+@.+\..+/.test(v) || 'Email must be valid'
+    v => !!v || 'Электронная почта обязательна',
+    v => /.+@.+\..+/.test(v) || 'Электронная почта должна быть действительной'
   ]
 
   const passwordRules = [
-    v => !!v || 'Password is required',
-    v => v.length >= 6 || 'Password must be at least 6 characters'
+    v => !!v || 'Пароль обязателен',
+    v => v.length >= 6 || 'Пароль должен содержать не менее 6 символов'
   ]
 
   const confirmPasswordRules = [
-    v => !!v || 'Confirm password is required',
-    v => v === password.value || 'Passwords must match'
+    v => !!v || 'Подтверждение пароля обязательно',
+    v => v === password.value || 'Пароли должны совпадать'
   ]
 
   const register = async () => {

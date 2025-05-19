@@ -4,10 +4,10 @@
       <v-col cols="12" md="10">
         <v-card class="mt-5">
           <v-card-title class="text-h4 d-flex align-center">
-            <span>Server Connections</span>
+            <span>Подключения к серверам</span>
             <v-spacer />
             <v-btn color="primary" prepend-icon="mdi-plus" @click="showAddDialog = true">
-              Add Server
+              Добавить сервер
             </v-btn>
           </v-card-title>
 
@@ -21,9 +21,9 @@
             </div>
 
             <div v-else-if="serverConnections.length === 0" class="text-center my-5">
-              <p class="text-h6 text-grey">No server connections found</p>
+              <p class="text-h6 text-grey">Подключения к серверам не найдены</p>
               <p class="text-body-1 text-grey-darken-1">
-                Click the "Add Server" button to create your first server connection.
+                Нажмите кнопку "Добавить сервер", чтобы создать ваше первое подключение к серверу.
               </p>
             </div>
 
@@ -42,14 +42,14 @@
                 item-value="id"
               >
                 <template #item.use_ssh_key="{ item }">
-                  {{ item.use_ssh_key ? 'SSH Key' : 'Password' }}
+                  {{ item.use_ssh_key ? 'SSH-ключ' : 'Пароль' }}
                 </template>
                 <template #item.updated_at="{ item }">
                   {{ new Date(item.updated_at).toLocaleString() }}
                 </template>
                 <template #item.actions="{ item }">
                   <v-btn variant="text" color="primary" size="small" :to="`/server/${item.id}`">
-                    Manage
+                    Управление
                   </v-btn>
                   <v-btn icon variant="text" size="small" @click="editConnection(item)">
                     <v-icon>mdi-pencil</v-icon>
@@ -65,7 +65,7 @@
                   </v-btn>
                 </template>
                 <template #no-data>
-                  <div class="text-center">No server connections found</div>
+                  <div class="text-center">Подключения к серверам не найдены</div>
                 </template>
               </v-data-table>
             </div>
@@ -79,7 +79,7 @@
       <v-card>
         <v-card-title>
           {{
-            editMode ? 'Edit Server Connection' : 'Add Server Connection'
+            editMode ? 'Редактировать подключение к серверу' : 'Добавить подключение к серверу'
           }}
         </v-card-title>
         <v-card-text>
@@ -90,51 +90,51 @@
           <v-form ref="form" @submit.prevent="saveConnection">
             <v-text-field
               v-model="connectionForm.name"
-              label="Connection Name"
+              label="Название подключения"
               required
-              :rules="[v => !!v || 'Name is required']"
+              :rules="[v => !!v || 'Название обязательно']"
             />
 
             <v-text-field
               v-model="connectionForm.host"
-              label="Host (hostname or IP address)"
+              label="Хост (имя хоста или IP-адрес)"
               required
-              hint="Example: example.com or 192.168.1.1"
-              :rules="[v => !!v || 'Host is required']"
+              hint="Пример: example.com или 192.168.1.1"
+              :rules="[v => !!v || 'Хост обязателен']"
             />
 
             <v-text-field
               v-model="connectionForm.username"
-              label="Username"
+              label="Имя пользователя"
               required
-              :rules="[v => !!v || 'Username is required']"
+              :rules="[v => !!v || 'Имя пользователя обязательно']"
             />
 
-            <v-checkbox v-model="connectionForm.use_ssh_key" label="Use SSH Key Authentication" />
+            <v-checkbox v-model="connectionForm.use_ssh_key" label="Использовать аутентификацию по SSH-ключу" />
 
             <v-text-field
               v-if="!connectionForm.use_ssh_key"
               v-model="connectionForm.password"
-              label="Password"
+              label="Пароль"
               type="password"
               :required="!connectionForm.use_ssh_key"
-              :rules="[v => !connectionForm.use_ssh_key || !!v || 'Password is required']"
+              :rules="[v => !connectionForm.use_ssh_key || !!v || 'Пароль обязателен']"
             />
 
             <v-textarea
               v-if="connectionForm.use_ssh_key"
               v-model="connectionForm.ssh_key"
-              label="SSH Private Key"
+              label="Приватный SSH-ключ"
               :required="connectionForm.use_ssh_key"
               rows="5"
-              :rules="[v => !connectionForm.use_ssh_key || !!v || 'SSH Key is required']"
+              :rules="[v => !connectionForm.use_ssh_key || !!v || 'SSH-ключ обязателен']"
             />
           </v-form>
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="grey" variant="text" @click="closeAddDialog"> Cancel </v-btn>
-          <v-btn color="primary" :loading="saving" @click="saveConnection"> Save </v-btn>
+          <v-btn color="grey" variant="text" @click="closeAddDialog"> Отмена </v-btn>
+          <v-btn color="primary" :loading="saving" @click="saveConnection"> Сохранить </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -142,15 +142,15 @@
     <!-- Delete Confirmation Dialog -->
     <v-dialog v-model="showDeleteDialog" max-width="400px">
       <v-card v-if="connectionToDelete">
-        <v-card-title>Confirm Deletion</v-card-title>
+        <v-card-title>Подтверждение удаления</v-card-title>
         <v-card-text>
-          Are you sure you want to delete the server connection "{{ connectionToDelete.name }}"?
-          This action cannot be undone.
+          Вы уверены, что хотите удалить подключение к серверу "{{ connectionToDelete.name }}"?
+          Это действие нельзя отменить.
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="grey" variant="text" @click="showDeleteDialog = false"> Cancel </v-btn>
-          <v-btn color="error" :loading="deleting" @click="deleteConnection"> Delete </v-btn>
+          <v-btn color="grey" variant="text" @click="showDeleteDialog = false"> Отмена </v-btn>
+          <v-btn color="error" :loading="deleting" @click="deleteConnection"> Удалить </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -182,12 +182,12 @@
 
   // Table headers
   const serverHeaders = [
-    { title: 'Name', key: 'name' },
-    { title: 'Host', key: 'host' },
-    { title: 'Username', key: 'username' },
-    { title: 'Authentication', key: 'use_ssh_key' },
-    { title: 'Last Updated', key: 'updated_at' },
-    { title: 'Actions', key: 'actions', sortable: false }
+    { title: 'Название', key: 'name' },
+    { title: 'Хост', key: 'host' },
+    { title: 'Имя пользователя', key: 'username' },
+    { title: 'Аутентификация', key: 'use_ssh_key' },
+    { title: 'Последнее обновление', key: 'updated_at' },
+    { title: 'Действия', key: 'actions', sortable: false }
   ]
 
   // Form data
@@ -227,7 +227,7 @@
       }
     } catch (err) {
       console.error('Error fetching server connections:', err)
-      error.value = 'Failed to load server connections. Please try again.'
+      error.value = 'Не удалось загрузить подключения к серверам. Пожалуйста, попробуйте снова.'
     } finally {
       loading.value = false
     }
@@ -262,7 +262,7 @@
       !connectionForm.value.host ||
       !connectionForm.value.username
     ) {
-      error.value = 'Please fill in all required fields.'
+      error.value = 'Пожалуйста, заполните все обязательные поля.'
       return
     }
 
@@ -297,7 +297,7 @@
       await fetchServerConnections()
     } catch (err) {
       console.error('Error saving server connection:', err)
-      error.value = 'Failed to save server connection. Please try again.'
+      error.value = 'Не удалось сохранить подключение к серверу. Пожалуйста, попробуйте снова.'
     } finally {
       saving.value = false
     }
@@ -335,7 +335,7 @@
       await fetchServerConnections()
     } catch (err) {
       console.error('Error deleting server connection:', err)
-      error.value = 'Failed to delete server connection. Please try again.'
+      error.value = 'Не удалось удалить подключение к серверу. Пожалуйста, попробуйте снова.'
     } finally {
       deleting.value = false
     }

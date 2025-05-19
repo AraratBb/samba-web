@@ -1,10 +1,10 @@
 <template>
   <v-card>
     <v-card-title class="d-flex align-center">
-      <span>Samba Shares</span>
+      <span>Ресурсы Samba</span>
       <v-spacer />
       <v-btn color="primary" prepend-icon="mdi-folder-plus" @click="openAddShareDialog">
-        Add Share
+        Добавить ресурс
       </v-btn>
     </v-card-title>
     <v-card-text>
@@ -22,7 +22,7 @@
         item-value="path"
       >
         <template #item.is_public="{ item }">
-          {{ item.is_public ? 'Yes' : 'No' }}
+          {{ item.is_public ? 'Да' : 'Нет' }}
         </template>
         <template #item.default_permission="{ item }">
           {{ getPermissionTitle(item.default_permission) }}
@@ -48,7 +48,7 @@
           </v-btn>
         </template>
         <template #no-data>
-          <div class="text-center">No shares found</div>
+          <div class="text-center">Ресурсы не найдены</div>
         </template>
       </v-data-table>
     </v-card-text>
@@ -69,8 +69,8 @@
   <!-- Confirm Dialog for Delete -->
   <ConfirmDialog
     v-model="deleteShareDialog"
-    title="Delete Share"
-    :message="`Are you sure you want to delete the share '${editedShare.name}' (${editedShare.path})? This action cannot be undone.`"
+    title="Удалить ресурс"
+    :message="`Вы уверены, что хотите удалить ресурс '${editedShare.name}' (${editedShare.path})? Это действие нельзя отменить.`"
     @confirm="deleteShare"
     @cancel="closeShareDialog"
   />
@@ -153,18 +153,18 @@
 
   // Table headers
   const shareHeaders = [
-    { title: 'Name', key: 'name' },
-    { title: 'Path', key: 'path' },
-    { title: 'Permission', key: 'default_permission' },
-    { title: 'Public', key: 'is_public' },
-    { title: 'Actions', key: 'actions', sortable: false }
+    { title: 'Название', key: 'name' },
+    { title: 'Путь', key: 'path' },
+    { title: 'Права доступа', key: 'default_permission' },
+    { title: 'Публичный', key: 'is_public' },
+    { title: 'Действия', key: 'actions', sortable: false }
   ]
 
   // Permission options
   const permissionOptions = [
-    { title: 'Read Only', value: 'RO' },
-    { title: 'Read Write', value: 'RW' },
-    { title: 'Full Access', value: 'FA' }
+    { title: 'Только чтение', value: 'RO' },
+    { title: 'Чтение и запись', value: 'RW' },
+    { title: 'Полный доступ', value: 'FA' }
   ]
 
   // Dialog methods

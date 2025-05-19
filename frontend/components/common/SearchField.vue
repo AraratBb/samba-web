@@ -4,7 +4,7 @@
     class="mb-4"
     density="compact"
     hide-details
-    label="Search"
+    label="Поиск"
     prepend-icon="mdi-magnify"
     single-line
     variant="underlined"

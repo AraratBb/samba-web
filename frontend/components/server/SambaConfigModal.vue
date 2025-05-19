@@ -2,7 +2,7 @@
   <v-dialog v-model="dialog" max-width="800">
     <v-card>
       <v-card-title class="text-h5">
-        Samba Configuration
+        Конфигурация Samba
       </v-card-title>
       <v-card-text>
         <v-alert v-if="error" type="error" class="mb-4">
@@ -22,7 +22,7 @@
       </v-card-text>
       <v-card-actions>
         <v-spacer></v-spacer>
-        <v-btn color="primary" text @click="dialog = false">Close</v-btn>
+        <v-btn color="primary" text @click="dialog = false">Закрыть</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -71,7 +71,7 @@ async function fetchConfig() {
     const data = await api.sambaService.getSambaConfig(props.serverId)
     config.value = data.config
   } catch (err) {
-    error.value = err.message || 'Failed to fetch Samba configuration'
+    error.value = err.message || 'Не удалось получить конфигурацию Samba'
     console.error('Error fetching Samba configuration:', err)
   } finally {
     loading.value = false

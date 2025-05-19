@@ -1,6 +1,6 @@
 <template>
   <v-card>
-    <v-card-title>Connected Sessions</v-card-title>
+    <v-card-title>Подключенные сессии</v-card-title>
     <v-card-text>
       <!-- Display error message if present -->
       <v-alert v-if="hasError" type="error" class="mb-4">
@@ -12,13 +12,13 @@
         <thead>
           <tr>
             <th>PID</th>
-            <th>User</th>
-            <th>Group</th>
-            <th>Machine</th>
-            <th>Protocol</th>
-            <th>Encryption</th>
-            <th>Signing</th>
-            <th>Shares</th>
+            <th>Пользователь</th>
+            <th>Группа</th>
+            <th>Машина</th>
+            <th>Протокол</th>
+            <th>Шифрование</th>
+            <th>Подпись</th>
+            <th>Ресурсы</th>
           </tr>
         </thead>
         <tbody>
@@ -35,20 +35,20 @@
                 <div v-for="(share, shareIndex) in session.shares" :key="shareIndex" class="mb-2">
                   <strong>{{ share.name }}</strong> ({{ share.permissions }})
                   <div v-if="share.connected_at" class="text-caption">
-                    Connected: {{ formatDateTime(share.connected_at) }}
+                    Подключено: {{ formatDateTime(share.connected_at) }}
                   </div>
                   <div v-if="share.encryption || share.signing" class="text-caption">
-                    <span v-if="share.encryption">Encryption: {{ share.encryption }}</span>
+                    <span v-if="share.encryption">Шифрование: {{ share.encryption }}</span>
                     <span v-if="share.encryption && share.signing"> | </span>
-                    <span v-if="share.signing">Signing: {{ share.signing }}</span>
+                    <span v-if="share.signing">Подпись: {{ share.signing }}</span>
                   </div>
                 </div>
               </div>
-              <div v-else>No shares</div>
+              <div v-else>Нет ресурсов</div>
             </td>
           </tr>
           <tr v-if="!connectedSessions || connectedSessions.length === 0">
-            <td colspan="8" class="text-center">No active sessions</td>
+            <td colspan="8" class="text-center">Нет активных сессий</td>
           </tr>
         </tbody>
       </v-table>
