@@ -21,24 +21,52 @@
 
         <v-radio-group
           v-model="selectedTheme"
-          class="mt-2"
+          class="mt-2 theme-group"
+          column
+          density="comfortable"
           @update:model-value="changeTheme"
         >
+          <!-- Light -->
           <v-radio
             value="light"
-            label="Светлая"
             color="primary"
-          ></v-radio>
+            class="theme-radio"
+          >
+            <template #label>
+              <div class="d-flex align-center gap-2">
+                <v-icon icon="mdi-weather-sunny" />
+                <span>Светлая</span>
+              </div>
+            </template>
+          </v-radio>
+
+          <!-- Dark -->
           <v-radio
             value="dark"
-            label="Темная"
             color="primary"
-          ></v-radio>
+            class="theme-radio"
+          >
+            <template #label>
+              <div class="d-flex align-center gap-2">
+                <v-icon icon="mdi-weather-night" />
+                <span>Темная</span>
+              </div>
+            </template>
+          </v-radio>
+
+          <!-- System -->
           <v-radio
             value="system"
-            label="Системная"
             color="primary"
-          ></v-radio>
+            class="theme-radio"
+          >
+            <template #label>
+              <div class="d-flex align-center gap-2">
+                <v-icon icon="mdi-monitor" />
+                <span>Системная</span>
+              </div>
+            </template>
+          </v-radio>
         </v-radio-group>
       </v-list-item>
     </v-list>
