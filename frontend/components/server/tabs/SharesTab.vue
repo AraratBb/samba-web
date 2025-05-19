@@ -28,13 +28,13 @@
           {{ getPermissionTitle(item.default_permission) }}
         </template>
         <template #item.actions="{ item }">
-          <v-btn icon variant="text" size="small" @click="openEditShareDialog(item)">
+          <v-btn icon variant="text" size="small" title="Редактировать ресурс" @click="openEditShareDialog(item)">
             <v-icon>mdi-pencil</v-icon>
           </v-btn>
-          <v-btn icon variant="text" size="small" @click="openFileTreeDialog(item)">
+          <v-btn icon variant="text" size="small" title="Просмотр файлов" @click="openFileTreeDialog(item)">
             <v-icon>mdi-file-tree</v-icon>
           </v-btn>
-          <v-btn icon variant="text" size="small" @click="downloadShareZip(item)">
+          <v-btn icon variant="text" size="small" title="Скачать архив" @click="downloadShareZip(item)">
             <v-icon>mdi-download</v-icon>
           </v-btn>
           <v-btn
@@ -42,6 +42,7 @@
             variant="text"
             size="small"
             color="error"
+            title="Удалить ресурс"
             @click="openDeleteShareDialog(item)"
           >
             <v-icon>mdi-delete</v-icon>

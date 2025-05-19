@@ -22,10 +22,10 @@
         item-value="username"
       >
         <template #item.actions="{ item }">
-          <v-btn icon variant="text" size="small" @click="openEditUserDialog(item)">
+          <v-btn icon variant="text" size="small" title="Редактировать пользователя" @click="openEditUserDialog(item)">
             <v-icon>mdi-pencil</v-icon>
           </v-btn>
-          <v-btn icon variant="text" size="small" color="error" @click="openDeleteUserDialog(item)">
+          <v-btn icon variant="text" size="small" color="error" title="Удалить пользователя" @click="openDeleteUserDialog(item)">
             <v-icon>mdi-delete</v-icon>
           </v-btn>
         </template>

@@ -3,7 +3,7 @@
     <v-col cols="12">
       <v-card class="mb-4">
         <v-card-title class="d-flex align-center">
-          <v-btn icon variant="text" class="mr-2" @click="navigateTo('/')">
+          <v-btn icon variant="text" class="mr-2" title="Вернуться назад" @click="navigateTo('/')">
             <v-icon>mdi-arrow-left</v-icon>
           </v-btn>
           <span>{{ serverConnection?.name || 'Сервер' }}</span>
@@ -14,7 +14,7 @@
           <v-btn color="info" class="mr-2" title="Показать конфигурацию Samba" @click="showConfigModal = true">
             <v-icon>mdi-file-document</v-icon>
           </v-btn>
-          <v-btn color="primary" @click="$emit('refresh')">
+          <v-btn color="primary" title="Обновить" @click="$emit('refresh')">
             <v-icon>mdi-refresh</v-icon>
           </v-btn>
         </v-card-title>

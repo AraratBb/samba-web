@@ -29,7 +29,7 @@
           }}
         </template>
         <template #item.actions="{ item }">
-          <v-btn icon variant="text" size="small" @click="openEditGroupDialog(item)">
+          <v-btn icon variant="text" size="small" title="Редактировать группу" @click="openEditGroupDialog(item)">
             <v-icon>mdi-pencil</v-icon>
           </v-btn>
           <v-btn
@@ -37,6 +37,7 @@
             variant="text"
             size="small"
             color="error"
+            title="Удалить группу"
             @click="openDeleteGroupDialog(item)"
           >
             <v-icon>mdi-delete</v-icon>
