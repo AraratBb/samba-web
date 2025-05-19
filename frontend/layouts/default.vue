@@ -17,7 +17,10 @@
         </v-avatar>
         {{ user.username }}
       </v-chip>
-      <v-btn v-if="isLoggedIn" icon @click="logout">
+      <v-btn v-if="isLoggedIn" icon class="mr-2" title="Настройки" @click="showSettings = true">
+        <v-icon>mdi-cog</v-icon>
+      </v-btn>
+      <v-btn v-if="isLoggedIn" icon title="Выйти" @click="logout">
         <v-icon>mdi-logout</v-icon>
       </v-btn>
       <v-btn v-else to="/login" text> Войти </v-btn>
@@ -28,11 +31,21 @@
         <slot />
       </v-container>
     </v-main>
+
+    <!-- Settings Panel -->
+    <SettingsPanel v-model="showSettings" />
   </v-app>
 </template>
 
 <script setup>
+  import { ref, computed, onMounted } from 'vue'
+
+  import SettingsPanel from '~/components/common/SettingsPanel.vue'
+
   const { $auth } = useNuxtApp()
+
+  // Settings panel state
+  const showSettings = ref(false)
 
   // Check if user is logged in
   const isLoggedIn = computed(() => $auth.state.isLoggedIn)
