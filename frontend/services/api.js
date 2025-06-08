@@ -422,9 +422,9 @@ export const sambaService = {
   },
 
   // Update a share
-  async updateShare(serverConnectionId, sharePath, shareData) {
+  async updateShare(serverConnectionId, shareId, shareData) {
     const response = await fetch(
-      `${API_BASE_URL}/samba-service/shares/${serverConnectionId}/shares/${encodeURIComponent(sharePath)}/`,
+      `${API_BASE_URL}/samba-service/shares/${serverConnectionId}/shares/${shareId}/`,
       {
         method: 'PUT',
         headers: {
@@ -439,9 +439,9 @@ export const sambaService = {
   },
 
   // Delete a directory
-  async deleteShare(serverConnectionId, sharePath) {
+  async deleteShare(serverConnectionId, shareId) {
     const response = await fetch(
-      `${API_BASE_URL}/samba-service/shares/${serverConnectionId}/shares/${encodeURIComponent(sharePath)}/`,
+      `${API_BASE_URL}/samba-service/shares/${serverConnectionId}/shares/${shareId}/`,
       {
         method: 'DELETE',
         headers: {

@@ -4,7 +4,7 @@
       <v-col cols="12" md="10">
         <v-card class="mt-5">
           <v-card-title class="text-h4 d-flex align-center">
-            <span>Подключения к серверам</span>
+            <span>Список подключений</span>
             <v-spacer />
             <v-btn color="primary" prepend-icon="mdi-plus" @click="showAddDialog = true">
               Добавить сервер
@@ -23,7 +23,7 @@
             <div v-else-if="serverConnections.length === 0" class="text-center my-5">
               <p class="text-h6 text-grey">Подключения к серверам не найдены</p>
               <p class="text-body-1 text-grey-darken-1">
-                Нажмите кнопку "Добавить сервер", чтобы создать ваше первое подключение к серверу.
+                Нажмите кнопку "Добавить сервер", чтобы создать ваше первое подключение к СХД.
               </p>
             </div>
 
@@ -90,7 +90,7 @@
           <v-form ref="form" @submit.prevent="saveConnection">
             <v-text-field
               v-model="connectionForm.name"
-              label="Название подключения"
+              label="Название СХД"
               required
               :rules="[v => !!v || 'Название обязательно']"
             />

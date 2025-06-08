@@ -21,7 +21,7 @@
         <v-tab value="overview"> Обзор </v-tab>
         <v-tab value="users"> Пользователи </v-tab>
         <v-tab value="groups"> Группы </v-tab>
-        <v-tab value="shares"> Общие папки </v-tab>
+        <v-tab value="shares"> Ресурсы </v-tab>
         <v-tab value="sessions"> Сессии </v-tab>
         <v-tab value="logs"> Журналы </v-tab>
       </v-tabs>

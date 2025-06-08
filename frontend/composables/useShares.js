@@ -39,12 +39,12 @@ export function useShares(api, serverId) {
   }
 
   // Update a share
-  const updateShare = async (sharePath, shareData) => {
+  const updateShare = async (shareId, shareData) => {
     loading.value = true
     error.value = null
 
     try {
-      await api.sambaService.updateShare(serverId.value, sharePath, shareData)
+      await api.sambaService.updateShare(serverId.value, shareId, shareData)
       await fetchShares()
       return true
     } catch (err) {
@@ -57,12 +57,12 @@ export function useShares(api, serverId) {
   }
 
   // Delete a share
-  const deleteShare = async sharePath => {
+  const deleteShare = async shareId => {
     loading.value = true
     error.value = null
 
     try {
-      await api.sambaService.deleteShare(serverId.value, sharePath)
+      await api.sambaService.deleteShare(serverId.value, shareId)
       await fetchShares()
       return true
     } catch (err) {

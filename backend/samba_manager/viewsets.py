@@ -393,15 +393,15 @@ class SambaShareViewSet(BaseSambaViewSet):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @samba_service_error_handler
-    @action(detail=True, methods=["get", "put", "delete"], url_path="shares/(?P<share_path>[^/]+)")
-    def share_detail(self, request, pk=None, share_path=None):
+    @action(detail=True, methods=["get", "put", "delete"], url_path="shares/(?P<share_id>\d+)")
+    def share_detail(self, request, pk=None, share_id=None):
         """
-        Get, update, or delete a Samba share.
+        Get, update, or delete a Samba share by its ID.
 
         Args:
             request: The HTTP request.
             pk: The ID of the server connection.
-            share_path: The path of the Samba share.
+            share_id: The ID of the Samba share.
 
         Returns:
             A response containing the Samba share, or a success message if deleted.
@@ -413,12 +413,12 @@ class SambaShareViewSet(BaseSambaViewSet):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        # Get the share
+        # Get the share by ID
         try:
-            share = SambaShare.objects.get(server_connection_id=pk, path=share_path)
+            share = SambaShare.objects.get(id=share_id, server_connection_id=pk)
         except SambaShare.DoesNotExist:
             return Response(
-                {"detail": f"Share at path {share_path} not found"},
+                {"detail": f"Share with ID {share_id} not found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -471,7 +471,7 @@ class SambaShareViewSet(BaseSambaViewSet):
         elif request.method == "DELETE":
             service.delete_directory(share)
             return Response(
-                {"detail": f"Share at path {share_path} deleted successfully"},
+                {"detail": f"Share {share.path} deleted successfully"},
                 status=status.HTTP_204_NO_CONTENT,
             )
 

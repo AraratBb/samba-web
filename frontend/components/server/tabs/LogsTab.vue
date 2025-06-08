@@ -1,7 +1,7 @@
 <template>
   <v-card>
     <v-card-title class="d-flex align-center">
-      <span>Логи Samba</span>
+      <span>Журналы сервисов Samba</span>
       <v-spacer />
       <v-select
         v-model="logService"

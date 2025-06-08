@@ -14,10 +14,10 @@
             <th>PID</th>
             <th>Пользователь</th>
             <th>Группа</th>
-            <th>Машина</th>
+            <th>Сервер</th>
             <th>Протокол</th>
-            <th>Шифрование</th>
-            <th>Подпись</th>
+<!--        <th>Шифрование</th>
+            <th>Подпись</th>-->
             <th>Ресурсы</th>
           </tr>
         </thead>
@@ -28,8 +28,8 @@
             <td>{{ session.group || session.groupname }}</td>
             <td>{{ session.machine }}</td>
             <td>{{ session.protocol_version }}</td>
-            <td>{{ session.encryption }}</td>
-            <td>{{ session.signing }}</td>
+<!--            <td>{{ session.encryption }}</td>
+            <td>{{ session.signing }}</td>-->
             <td>
               <div v-if="session.shares && session.shares.length > 0">
                 <div v-for="(share, shareIndex) in session.shares" :key="shareIndex" class="mb-2">
@@ -37,11 +37,11 @@
                   <div v-if="share.connected_at" class="text-caption">
                     Подключено: {{ formatDateTime(share.connected_at) }}
                   </div>
-                  <div v-if="share.encryption || share.signing" class="text-caption">
+<!--                  <div v-if="share.encryption || share.signing" class="text-caption">
                     <span v-if="share.encryption">Шифрование: {{ share.encryption }}</span>
                     <span v-if="share.encryption && share.signing"> | </span>
                     <span v-if="share.signing">Подпись: {{ share.signing }}</span>
-                  </div>
+                  </div>-->
                 </div>
               </div>
               <div v-else>Нет ресурсов</div>

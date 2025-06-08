@@ -239,7 +239,7 @@
     if (dialogMode.value === 'add') {
       success = await createShare(shareData)
     } else {
-      success = await updateShare(shareData.path, shareData)
+      success = await updateShare(shareData.id, shareData)
     }
 
     if (success) {
@@ -249,7 +249,7 @@
   }
 
   const deleteShare = async () => {
-    const success = await removeShare(editedShare.value.path)
+    const success = await removeShare(editedShare.value.id)
     if (success) {
       closeShareDialog()
       emit('refresh')
