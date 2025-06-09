@@ -356,6 +356,8 @@ class SambaShareViewSet(BaseSambaViewSet):
         is_public = request.data.get("is_public", False)
         allowed_users_ids = request.data.get("allowed_users", [])
         allowed_groups_ids = request.data.get("allowed_groups", [])
+        veto_files = request.data.get("veto_files")
+        delete_veto_files = request.data.get("delete_veto_files", False)
 
         if not path or not name:
             return Response(
@@ -387,7 +389,17 @@ class SambaShareViewSet(BaseSambaViewSet):
                 )
 
         share = service.create_share(
-            path, name, description, default_permission, is_public, allowed_users, allowed_groups
+            path,
+            name,
+            description,
+            default_permission,
+            is_public,
+            allowed_users,
+            allowed_groups,
+            write_allowed_users=[],
+            write_allowed_groups=[],
+            veto_files=veto_files,
+            delete_veto_files=delete_veto_files,
         )
         serializer = SambaShareSerializer(share)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -434,6 +446,10 @@ class SambaShareViewSet(BaseSambaViewSet):
             is_public = request.data.get("is_public")
             allowed_users_ids = request.data.get("allowed_users")
             allowed_groups_ids = request.data.get("allowed_groups")
+            write_allowed_users_ids = request.data.get("write_allowed_users")
+            write_allowed_groups_ids = request.data.get("write_allowed_groups")
+            veto_files = request.data.get("veto_files")
+            delete_veto_files = request.data.get("delete_veto_files")
 
             # Get the allowed users and groups if provided
             allowed_users = None
@@ -462,8 +478,44 @@ class SambaShareViewSet(BaseSambaViewSet):
                             status=status.HTTP_400_BAD_REQUEST,
                         )
 
+            # Get the write allowed users and groups if provided
+            write_allowed_users = None
+            if write_allowed_users_ids is not None:
+                write_allowed_users = []
+                for user_id in write_allowed_users_ids:
+                    try:
+                        user = SambaUser.objects.get(id=user_id, server_connection_id=pk)
+                        write_allowed_users.append(user)
+                    except SambaUser.DoesNotExist:
+                        return Response(
+                            {"detail": f"User with ID {user_id} not found"},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
+
+            write_allowed_groups = None
+            if write_allowed_groups_ids is not None:
+                write_allowed_groups = []
+                for group_id in write_allowed_groups_ids:
+                    try:
+                        group = SambaGroup.objects.get(id=group_id, server_connection_id=pk)
+                        write_allowed_groups.append(group)
+                    except SambaGroup.DoesNotExist:
+                        return Response(
+                            {"detail": f"Group with ID {group_id} not found"},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
+
             share = service.modify_directory(
-                share, description, default_permission, is_public, allowed_users, allowed_groups
+                share,
+                description,
+                default_permission,
+                is_public,
+                allowed_users,
+                allowed_groups,
+                write_allowed_users,
+                write_allowed_groups,
+                veto_files,
+                delete_veto_files,
             )
             serializer = SambaShareSerializer(share)
             return Response(serializer.data)

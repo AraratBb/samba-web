@@ -47,6 +47,8 @@ class UbuntuShareService(ShareService):
         allowed_groups: Optional[list[SambaGroup]] = None,
         write_allowed_users: Optional[list[SambaUser]] = None,
         write_allowed_groups: Optional[list[SambaGroup]] = None,
+        veto_files: Optional[str] = None,
+        delete_veto_files: bool = False,
     ) -> SambaShare:
         """
         Create a new Samba share on Ubuntu 24.04.
@@ -61,6 +63,8 @@ class UbuntuShareService(ShareService):
             allowed_groups: Groups allowed to access this share (optional).
             write_allowed_users: Users allowed to write to this share when permission is READ_WRITE (optional).
             write_allowed_groups: Groups allowed to write to this share when permission is READ_WRITE (optional).
+            veto_files: File extensions to be vetoed, e.g., '/*.exe/*.bat/*.mp3/' (optional).
+            delete_veto_files: Whether to delete veto files when they are created or accessed (optional).
 
         Returns:
             The created SambaShare instance.
@@ -94,6 +98,8 @@ class UbuntuShareService(ShareService):
                 allowed_groups,
                 write_allowed_users,
                 write_allowed_groups,
+                veto_files,
+                delete_veto_files,
             )
 
             # Restart Samba to apply changes, but don't fail if it doesn't work
@@ -114,6 +120,8 @@ class UbuntuShareService(ShareService):
                     description=description,
                     default_permission=default_permission,
                     is_public=is_public,
+                    veto_files=veto_files,
+                    delete_veto_files=delete_veto_files,
                 )
 
                 # Add allowed users and groups
@@ -206,6 +214,8 @@ class UbuntuShareService(ShareService):
         allowed_groups: Optional[list[SambaGroup]] = None,
         write_allowed_users: Optional[list[SambaUser]] = None,
         write_allowed_groups: Optional[list[SambaGroup]] = None,
+        veto_files: Optional[str] = None,
+        delete_veto_files: Optional[bool] = None,
     ) -> SambaShare:
         """
         Modify a Samba share on Ubuntu 24.04.
@@ -219,6 +229,8 @@ class UbuntuShareService(ShareService):
             allowed_groups: Groups allowed to access this share (optional).
             write_allowed_users: Users allowed to write to this share when permission is READ_WRITE (optional).
             write_allowed_groups: Groups allowed to write to this share when permission is READ_WRITE (optional).
+            veto_files: File extensions to be vetoed, e.g., '/*.exe/*.bat/*.mp3/' (optional).
+            delete_veto_files: Whether to delete veto files when they are created or accessed (optional).
 
         Returns:
             The updated SambaShare instance.
@@ -255,6 +267,14 @@ class UbuntuShareService(ShareService):
             if write_allowed_groups is not None:
                 share.write_allowed_groups.set(write_allowed_groups)
 
+            # Update veto files if provided
+            if veto_files is not None:
+                share.veto_files = veto_files
+
+            # Update delete veto files if provided
+            if delete_veto_files is not None:
+                share.delete_veto_files = delete_veto_files
+
             # Save changes to database
             share.save()
 
@@ -269,6 +289,8 @@ class UbuntuShareService(ShareService):
                 list(share.allowed_groups.all()),
                 list(share.write_allowed_users.all()),
                 list(share.write_allowed_groups.all()),
+                share.veto_files,
+                share.delete_veto_files,
             )
 
             # Restart Samba to apply changes, but don't fail if it doesn't work
@@ -387,6 +409,8 @@ class UbuntuShareService(ShareService):
         allowed_groups: Optional[Iterable["SambaGroup"]] = None,
         write_allowed_users: Optional[Iterable["SambaUser"]] = None,
         write_allowed_groups: Optional[Iterable["SambaGroup"]] = None,
+        veto_files: Optional[str] = None,
+        delete_veto_files: bool = False,
     ) -> None:
         """
         Создаёт (или обновляет) секцию [name] в /etc/samba/smb.conf на УДАЛЁННОМ
@@ -421,6 +445,14 @@ class UbuntuShareService(ShareService):
         share_lines.append(
             "   read only = " + ("yes" if default_permission == SambaShare.Permission.READ_ONLY else "no")
         )
+
+        # veto files configuration
+        if veto_files:
+            # Format veto files as /*.ext1/*.ext2/*.ext3/
+            formatted_veto_files = veto_files.strip()
+            if formatted_veto_files:
+                share_lines.append(f"   veto files = {formatted_veto_files}")
+                share_lines.append(f"   delete veto files = {'yes' if delete_veto_files else 'no'}")
 
         # списки пользователей
         vulist: list[str] = []

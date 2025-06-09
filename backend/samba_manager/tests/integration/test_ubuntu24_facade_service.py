@@ -106,18 +106,30 @@ def test_share_operations(samba_service, test_prefix):
     description = "Test share for integration tests"
     default_permission = SambaShare.Permission.READ_WRITE
     is_public = True
+    veto_files = "/*.exe/*.bat/*.mp3/"
+    delete_veto_files = True
 
     # Create the directory on the server
     samba_service.execute_command(f"sudo mkdir -p {path}")
 
     # Create the share
-    share = samba_service.create_share(path, name, description, default_permission, is_public)
+    share = samba_service.create_share(
+        path,
+        name,
+        description,
+        default_permission,
+        is_public,
+        veto_files=veto_files,
+        delete_veto_files=delete_veto_files,
+    )
     assert share is not None
     assert share.path == path
     assert share.name == name
     assert share.description == description
     assert share.default_permission == default_permission
     assert share.is_public == is_public
+    assert share.veto_files == veto_files
+    assert share.delete_veto_files == delete_veto_files
 
     # Get all shares and verify the test share is in the list
     shares = samba_service.get_shares()
@@ -133,6 +145,8 @@ def test_share_operations(samba_service, test_prefix):
     new_description = "Modified test share description"
     new_default_permission = SambaShare.Permission.READ_ONLY
     new_is_public = False
+    new_veto_files = "/*.exe/*.bat/*.mp3/*.zip/"
+    new_delete_veto_files = False
 
     # Create a test user and group to add to the share
     username = f"{test_prefix}_user_for_share"
@@ -144,11 +158,20 @@ def test_share_operations(samba_service, test_prefix):
 
     # Modify the share
     modified_share = samba_service.modify_directory(
-        share, new_description, new_default_permission, new_is_public, [user], [group]
+        share,
+        new_description,
+        new_default_permission,
+        new_is_public,
+        [user],
+        [group],
+        veto_files=new_veto_files,
+        delete_veto_files=new_delete_veto_files,
     )
     assert modified_share.description == new_description
     assert modified_share.default_permission == new_default_permission
     assert modified_share.is_public == new_is_public
+    assert modified_share.veto_files == new_veto_files
+    assert modified_share.delete_veto_files == new_delete_veto_files
 
     # Verify the user and group are allowed to access the share
     share = SambaShare.objects.get(id=share.id)

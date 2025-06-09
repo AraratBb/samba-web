@@ -85,6 +85,12 @@ class SambaShareSerializer(serializers.ModelSerializer):
     server_connection_name = serializers.ReadOnlyField(source="server_connection.name")
     allowed_users = serializers.PrimaryKeyRelatedField(many=True, queryset=SambaUser.objects.all(), required=False)
     allowed_groups = serializers.PrimaryKeyRelatedField(many=True, queryset=SambaGroup.objects.all(), required=False)
+    write_allowed_users = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=SambaUser.objects.all(), required=False
+    )
+    write_allowed_groups = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=SambaGroup.objects.all(), required=False
+    )
 
     class Meta:
         model = SambaShare
@@ -99,6 +105,10 @@ class SambaShareSerializer(serializers.ModelSerializer):
             "is_public",
             "allowed_users",
             "allowed_groups",
+            "write_allowed_users",
+            "write_allowed_groups",
+            "veto_files",
+            "delete_veto_files",
             "created_at",
             "updated_at",
         ]

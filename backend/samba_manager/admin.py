@@ -92,7 +92,7 @@ class SambaShareAdmin(admin.ModelAdmin):
         (
             "Permissions",
             {
-                "fields": ("default_permission", "is_public"),
+                "fields": ("default_permission", "is_public", "veto_files", "delete_veto_files"),
             },
         ),
         (

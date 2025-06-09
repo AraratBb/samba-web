@@ -144,6 +144,14 @@ class SambaShare(models.Model):
         help_text="Groups allowed to write to this share",
     )
 
+    # Veto files
+    veto_files = models.TextField(
+        blank=True, null=True, help_text="File extensions to be vetoed, e.g., '*.exe *.bat *.mp3'"
+    )
+    delete_veto_files = models.BooleanField(
+        default=False, help_text="Whether to delete veto files when they are created or accessed"
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

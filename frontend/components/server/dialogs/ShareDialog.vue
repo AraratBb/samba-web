@@ -27,6 +27,26 @@
           />
           <v-switch v-model="shareData.is_public" label="Публичный" color="primary" />
 
+          <!-- Veto files section -->
+          <v-divider class="my-4"></v-divider>
+          <div class="text-subtitle-1 mb-2">Запрещенные файлы</div>
+
+          <v-text-field
+            v-model="shareData.veto_files"
+            label="Шаблоны запрещенных файлов"
+            hint="Например: /*.exe/*.bat/*.mp3/"
+            persistent-hint
+          />
+
+          <v-switch 
+            v-model="shareData.delete_veto_files" 
+            label="Удалять запрещенные файлы" 
+            color="primary"
+            hint="Если включено, запрещенные файлы будут автоматически удаляться"
+            persistent-hint
+          />
+
+          <v-divider v-if="!shareData.is_public" class="my-4"></v-divider>
           <template v-if="!shareData.is_public">
             <v-select
               v-model="shareData.allowed_users"
@@ -115,7 +135,9 @@
         allowed_users: [],
         allowed_groups: [],
         write_allowed_users: [],
-        write_allowed_groups: []
+        write_allowed_groups: [],
+        veto_files: '',
+        delete_veto_files: false
       })
     },
     users: {
@@ -150,18 +172,11 @@
   // Computed property for permission options based on is_public
   const permissionOptions = computed(() => {
     if (shareData.value.is_public) {
-      // For public shares, only show "FA" and "RO" options with "FA" as default
-      const publicOptions = [
+      // For public shares, only show "FA" and "RO" options
+      return [
         { title: 'Полный доступ', value: 'FA' },
         { title: 'Только чтение', value: 'RO' }
       ]
-
-      // If current permission is not FA or RO, set it to FA
-      if (!['FA', 'RO'].includes(shareData.value.default_permission)) {
-        shareData.value.default_permission = 'FA'
-      }
-
-      return publicOptions
     } else {
       // For non-public shares, show all options
       return props.staticPermissionOptions
@@ -187,8 +202,8 @@
   // Watch for changes in is_public to update default_permission
   watch(() => shareData.value.is_public, isPublic => {
     if (isPublic) {
-      // For public shares, if current permission is RW, set it to FA
-      if (shareData.value.default_permission === 'RW') {
+      // For public shares, if current permission is not FA or RO, set it to FA
+      if (!['FA', 'RO'].includes(shareData.value.default_permission)) {
         shareData.value.default_permission = 'FA'
       }
     }
