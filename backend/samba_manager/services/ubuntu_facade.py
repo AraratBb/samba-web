@@ -461,6 +461,10 @@ class Ubuntu24SambaService:
         is_public: bool = False,
         allowed_users: Optional[list[SambaUser]] = None,
         allowed_groups: Optional[list[SambaGroup]] = None,
+        write_allowed_users: Optional[list[SambaUser]] = None,
+        write_allowed_groups: Optional[list[SambaGroup]] = None,
+        veto_files: Optional[str] = None,
+        delete_veto_files: bool = False,
     ) -> SambaShare:
         """
         Create a new Samba share.
@@ -473,12 +477,17 @@ class Ubuntu24SambaService:
             is_public: Whether this share is accessible to all users.
             allowed_users: Users allowed to access this share (optional).
             allowed_groups: Groups allowed to access this share (optional).
+            write_allowed_users: Users allowed to write to this share when permission is READ_WRITE (optional).
+            write_allowed_groups: Groups allowed to write to this share when permission is READ_WRITE (optional).
+            veto_files: File extensions to be vetoed, e.g., '/*.exe/*.bat/*.mp3/' (optional).
+            delete_veto_files: Whether to delete veto files when they are created or accessed (optional).
 
         Returns:
             The created SambaShare instance.
         """
         return self.share_service.create_share(
-            path, name, description, default_permission, is_public, allowed_users, allowed_groups
+            path, name, description, default_permission, is_public, allowed_users, allowed_groups,
+            write_allowed_users, write_allowed_groups, veto_files, delete_veto_files
         )
 
     def delete_directory(self, share: SambaShare) -> None:
@@ -498,6 +507,10 @@ class Ubuntu24SambaService:
         is_public: Optional[bool] = None,
         allowed_users: Optional[list[SambaUser]] = None,
         allowed_groups: Optional[list[SambaGroup]] = None,
+        write_allowed_users: Optional[list[SambaUser]] = None,
+        write_allowed_groups: Optional[list[SambaGroup]] = None,
+        veto_files: Optional[str] = None,
+        delete_veto_files: Optional[bool] = None,
     ) -> SambaShare:
         """
         Modify a Samba share.
@@ -509,12 +522,17 @@ class Ubuntu24SambaService:
             is_public: Whether this share is accessible to all users (optional).
             allowed_users: Users allowed to access this share (optional).
             allowed_groups: Groups allowed to access this share (optional).
+            write_allowed_users: Users allowed to write to this share when permission is READ_WRITE (optional).
+            write_allowed_groups: Groups allowed to write to this share when permission is READ_WRITE (optional).
+            veto_files: File extensions to be vetoed, e.g., '/*.exe/*.bat/*.mp3/' (optional).
+            delete_veto_files: Whether to delete veto files when they are created or accessed (optional).
 
         Returns:
             The updated SambaShare instance.
         """
         return self.share_service.modify_directory(
-            share, description, default_permission, is_public, allowed_users, allowed_groups
+            share, description, default_permission, is_public, allowed_users, allowed_groups,
+            write_allowed_users, write_allowed_groups, veto_files, delete_veto_files
         )
 
     def get_shares(self) -> list[SambaShare]:
