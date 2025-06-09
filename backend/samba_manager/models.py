@@ -134,6 +134,15 @@ class SambaShare(models.Model):
         blank=True,
         help_text="Groups allowed to access this share",
     )
+    write_allowed_users = models.ManyToManyField(
+        SambaUser, related_name="writable_shares", blank=True, help_text="Users allowed to write to this share"
+    )
+    write_allowed_groups = models.ManyToManyField(
+        SambaGroup,
+        related_name="writable_shares",
+        blank=True,
+        help_text="Groups allowed to write to this share",
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -49,6 +49,34 @@
               chips
               clearable
             />
+
+            <!-- Write permissions for RW mode -->
+            <template v-if="shareData.default_permission === 'RW'">
+              <v-divider class="my-4"></v-divider>
+              <div class="text-subtitle-1 mb-2">Права на запись</div>
+
+              <v-select
+                v-model="shareData.write_allowed_users"
+                :items="users"
+                item-title="username"
+                item-value="id"
+                label="Пользователи с правами на запись"
+                multiple
+                chips
+                clearable
+              />
+
+              <v-select
+                v-model="shareData.write_allowed_groups"
+                :items="groups"
+                item-title="name"
+                item-value="id"
+                label="Группы с правами на запись"
+                multiple
+                chips
+                clearable
+              />
+            </template>
           </template>
         </v-form>
       </v-card-text>
@@ -85,7 +113,9 @@
         default_permission: 'RO',
         is_public: false,
         allowed_users: [],
-        allowed_groups: []
+        allowed_groups: [],
+        write_allowed_users: [],
+        write_allowed_groups: []
       })
     },
     users: {
@@ -96,7 +126,7 @@
       type: Array,
       default: () => []
     },
-    permissionOptions: {
+    staticPermissionOptions: {
       type: Array,
       default: () => [
         { title: 'Только чтение', value: 'RO' },
@@ -117,6 +147,27 @@
   const formValid = ref(false)
   const form = ref(null)
 
+  // Computed property for permission options based on is_public
+  const permissionOptions = computed(() => {
+    if (shareData.value.is_public) {
+      // For public shares, only show "FA" and "RO" options with "FA" as default
+      const publicOptions = [
+        { title: 'Полный доступ', value: 'FA' },
+        { title: 'Только чтение', value: 'RO' }
+      ]
+
+      // If current permission is not FA or RO, set it to FA
+      if (!['FA', 'RO'].includes(shareData.value.default_permission)) {
+        shareData.value.default_permission = 'FA'
+      }
+
+      return publicOptions
+    } else {
+      // For non-public shares, show all options
+      return props.staticPermissionOptions
+    }
+  })
+
   // Watch for changes in the share prop
   watch(
     () => props.share,
@@ -130,6 +181,16 @@
   watch(dialog, newValue => {
     if (!newValue) {
       emit('close')
+    }
+  })
+
+  // Watch for changes in is_public to update default_permission
+  watch(() => shareData.value.is_public, isPublic => {
+    if (isPublic) {
+      // For public shares, if current permission is RW, set it to FA
+      if (shareData.value.default_permission === 'RW') {
+        shareData.value.default_permission = 'FA'
+      }
     }
   })
 

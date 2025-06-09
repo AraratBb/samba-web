@@ -45,6 +45,8 @@ class UbuntuShareService(ShareService):
         is_public: bool = False,
         allowed_users: Optional[list[SambaUser]] = None,
         allowed_groups: Optional[list[SambaGroup]] = None,
+        write_allowed_users: Optional[list[SambaUser]] = None,
+        write_allowed_groups: Optional[list[SambaGroup]] = None,
     ) -> SambaShare:
         """
         Create a new Samba share on Ubuntu 24.04.
@@ -57,6 +59,8 @@ class UbuntuShareService(ShareService):
             is_public: Whether this share is accessible to all users.
             allowed_users: Users allowed to access this share (optional).
             allowed_groups: Groups allowed to access this share (optional).
+            write_allowed_users: Users allowed to write to this share when permission is READ_WRITE (optional).
+            write_allowed_groups: Groups allowed to write to this share when permission is READ_WRITE (optional).
 
         Returns:
             The created SambaShare instance.
@@ -81,7 +85,15 @@ class UbuntuShareService(ShareService):
 
             # Create share in smb.conf
             self._update_smb_conf_for_share(
-                path, name, description, default_permission, is_public, allowed_users, allowed_groups
+                path,
+                name,
+                description,
+                default_permission,
+                is_public,
+                allowed_users,
+                allowed_groups,
+                write_allowed_users,
+                write_allowed_groups,
             )
 
             # Restart Samba to apply changes, but don't fail if it doesn't work
@@ -110,6 +122,13 @@ class UbuntuShareService(ShareService):
 
                 if allowed_groups:
                     samba_share.allowed_groups.set(allowed_groups)
+
+                # Add write allowed users and groups
+                if write_allowed_users:
+                    samba_share.write_allowed_users.set(write_allowed_users)
+
+                if write_allowed_groups:
+                    samba_share.write_allowed_groups.set(write_allowed_groups)
 
             logger.info("Successfully created Samba share %s at %s on %s", name, path, self.server_connection.host)
             return samba_share
@@ -185,6 +204,8 @@ class UbuntuShareService(ShareService):
         is_public: Optional[bool] = None,
         allowed_users: Optional[list[SambaUser]] = None,
         allowed_groups: Optional[list[SambaGroup]] = None,
+        write_allowed_users: Optional[list[SambaUser]] = None,
+        write_allowed_groups: Optional[list[SambaGroup]] = None,
     ) -> SambaShare:
         """
         Modify a Samba share on Ubuntu 24.04.
@@ -196,6 +217,8 @@ class UbuntuShareService(ShareService):
             is_public: Whether this share is accessible to all users (optional).
             allowed_users: Users allowed to access this share (optional).
             allowed_groups: Groups allowed to access this share (optional).
+            write_allowed_users: Users allowed to write to this share when permission is READ_WRITE (optional).
+            write_allowed_groups: Groups allowed to write to this share when permission is READ_WRITE (optional).
 
         Returns:
             The updated SambaShare instance.
@@ -224,6 +247,14 @@ class UbuntuShareService(ShareService):
             if allowed_groups is not None:
                 share.allowed_groups.set(allowed_groups)
 
+            # Update write allowed users if provided
+            if write_allowed_users is not None:
+                share.write_allowed_users.set(write_allowed_users)
+
+            # Update write allowed groups if provided
+            if write_allowed_groups is not None:
+                share.write_allowed_groups.set(write_allowed_groups)
+
             # Save changes to database
             share.save()
 
@@ -236,6 +267,8 @@ class UbuntuShareService(ShareService):
                 share.is_public,
                 list(share.allowed_users.all()),
                 list(share.allowed_groups.all()),
+                list(share.write_allowed_users.all()),
+                list(share.write_allowed_groups.all()),
             )
 
             # Restart Samba to apply changes, but don't fail if it doesn't work
@@ -352,6 +385,8 @@ class UbuntuShareService(ShareService):
         is_public: bool = False,
         allowed_users: Optional[Iterable["SambaUser"]] = None,
         allowed_groups: Optional[Iterable["SambaGroup"]] = None,
+        write_allowed_users: Optional[Iterable["SambaUser"]] = None,
+        write_allowed_groups: Optional[Iterable["SambaGroup"]] = None,
     ) -> None:
         """
         Создаёт (или обновляет) секцию [name] в /etc/samba/smb.conf на УДАЛЁННОМ
@@ -403,8 +438,21 @@ class UbuntuShareService(ShareService):
 
             if default_permission == SambaShare.Permission.READ_ONLY and vulist:
                 share_lines.append(f"   read list = {' '.join(vulist)}")
-            elif default_permission == SambaShare.Permission.READ_WRITE and vulist:
-                share_lines.append(f"   write list = {' '.join(vulist)}")
+            elif default_permission == SambaShare.Permission.READ_WRITE:
+                # For READ_WRITE permission, use separate lists for read and write access
+                # All users in allowed_users and allowed_groups have read access
+                if vulist:
+                    share_lines.append(f"   valid users = {' '.join(vulist)}")
+
+                # Only users in write_allowed_users and write_allowed_groups have write access
+                wulist: list[str] = []
+                if write_allowed_users:
+                    wulist.extend(u.username for u in write_allowed_users)
+                if write_allowed_groups:
+                    wulist.extend(f"@{g.name}" for g in write_allowed_groups)
+
+                if wulist:
+                    share_lines.append(f"   write list = {' '.join(wulist)}")
             elif default_permission == SambaShare.Permission.FULL_ACCESS and vulist:
                 share_lines.append(f"   admin users = {' '.join(vulist)}")
 
