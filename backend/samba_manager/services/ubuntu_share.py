@@ -443,18 +443,12 @@ class UbuntuShareService(ShareService):
 
         # базовый флаг RO/RW
         share_lines.append(
-            "   read only = " + ("yes" if default_permission == SambaShare.Permission.READ_ONLY else "no")
+            "   read only = " + ("yes" if not default_permission == SambaShare.Permission.FULL_ACCESS else "no")
         )
 
-        # veto files configuration
-        if veto_files:
-            # Format veto files as /*.ext1/*.ext2/*.ext3/
-            formatted_veto_files = veto_files.strip()
-            if formatted_veto_files:
-                share_lines.append(f"   veto files = {formatted_veto_files}")
-                share_lines.append(f"   delete veto files = {'yes' if delete_veto_files else 'no'}")
+        if default_permission == SambaShare.Permission.READ_WRITE:
+            share_lines.append("   writable = no")
 
-        # списки пользователей
         vulist: list[str] = []
         if allowed_users:
             vulist.extend(u.username for u in allowed_users)
@@ -465,11 +459,12 @@ class UbuntuShareService(ShareService):
             share_lines += ["   guest ok = yes", "   public = yes"]
         else:
             share_lines += ["   guest ok = no", "   public = no"]
-            if vulist:
+            if vulist and not default_permission == SambaShare.Permission.READ_WRITE:
                 share_lines.append(f"   valid users = {' '.join(vulist)}")
 
             if default_permission == SambaShare.Permission.READ_ONLY and vulist:
                 share_lines.append(f"   read list = {' '.join(vulist)}")
+
             elif default_permission == SambaShare.Permission.READ_WRITE:
                 # For READ_WRITE permission, use separate lists for read and write access
                 # All users in allowed_users and allowed_groups have read access
@@ -485,8 +480,17 @@ class UbuntuShareService(ShareService):
 
                 if wulist:
                     share_lines.append(f"   write list = {' '.join(wulist)}")
+
             elif default_permission == SambaShare.Permission.FULL_ACCESS and vulist:
                 share_lines.append(f"   admin users = {' '.join(vulist)}")
+
+        # veto files configuration
+        if veto_files:
+            # Format veto files as /*.ext1/*.ext2/*.ext3/
+            formatted_veto_files = veto_files.strip()
+            if formatted_veto_files:
+                share_lines.append(f"   veto files = {formatted_veto_files}")
+                share_lines.append(f"   delete veto files = {'yes' if delete_veto_files else 'no'}")
 
         share_config = "\n".join(share_lines) + "\n"
 

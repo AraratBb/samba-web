@@ -14,7 +14,7 @@
             <th>PID</th>
             <th>Пользователь</th>
             <th>Группа</th>
-            <th>Сервер</th>
+<!--            <th>Сервер</th>-->
             <th>Протокол</th>
             <!--        <th>Шифрование</th>
             <th>Подпись</th>-->
@@ -26,7 +26,7 @@
             <td>{{ session.pid }}</td>
             <td>{{ session.username }}</td>
             <td>{{ session.group || session.groupname }}</td>
-            <td>{{ session.machine }}</td>
+<!--            <td>{{ session.machine }}</td>-->
             <td>{{ session.protocol_version }}</td>
             <!--            <td>{{ session.encryption }}</td>
             <td>{{ session.signing }}</td>-->

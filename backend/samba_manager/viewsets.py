@@ -356,6 +356,8 @@ class SambaShareViewSet(BaseSambaViewSet):
         is_public = request.data.get("is_public", False)
         allowed_users_ids = request.data.get("allowed_users", [])
         allowed_groups_ids = request.data.get("allowed_groups", [])
+        write_allowed_users_ids = request.data.get("write_allowed_users", [])
+        write_allowed_groups_ids = request.data.get("write_allowed_groups", [])
         veto_files = request.data.get("veto_files")
         delete_veto_files = request.data.get("delete_veto_files", False)
 
@@ -388,6 +390,29 @@ class SambaShareViewSet(BaseSambaViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
+        # Get the allowed users and groups
+        write_allowed_users = []
+        for write_user_id in write_allowed_users_ids:
+            try:
+                write_user = SambaUser.objects.get(id=write_user_id, server_connection_id=pk)
+                write_allowed_users.append(write_user)
+            except SambaUser.DoesNotExist:
+                return Response(
+                    {"detail": f"User with ID {write_user_id} not found"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        write_allowed_groups = []
+        for write_group_id in write_allowed_groups_ids:
+            try:
+                write_group = SambaGroup.objects.get(id=write_group_id, server_connection_id=pk)
+                write_allowed_groups.append(write_group)
+            except SambaGroup.DoesNotExist:
+                return Response(
+                    {"detail": f"Group with ID {write_group_id} not found"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
         share = service.create_share(
             path,
             name,
@@ -396,10 +421,10 @@ class SambaShareViewSet(BaseSambaViewSet):
             is_public,
             allowed_users,
             allowed_groups,
-            write_allowed_users=[],
-            write_allowed_groups=[],
-            veto_files=veto_files,
-            delete_veto_files=delete_veto_files,
+            write_allowed_users,
+            write_allowed_groups,
+            veto_files,
+            delete_veto_files,
         )
         serializer = SambaShareSerializer(share)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
